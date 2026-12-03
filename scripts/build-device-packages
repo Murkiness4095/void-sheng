@@ -38,9 +38,13 @@ package() {
     local name=$1 version=$2 description=$3
     shift 3
     local dependencies
+    local metadata=()
+    if [[ $name == sheng-sensor-proxy ]]; then
+        metadata=(-P "iio-sensor-proxy-$version" -R 'iio-sensor-proxy>=0')
+    fi
     printf -v dependencies '%s>=0 ' "$@"
-    target sh -ec 'cd /packages; xbps-create -A aarch64 -n "$1" -s "$2" -D "$3" "$4"' \
-        sh "$name-$version" "$description" "${dependencies% }" "/build/$name/pkg"
+    target sh -ec 'cd /packages; pkgver=$1 desc=$2 deps=$3 dir=$4; shift 4; xbps-create -A aarch64 -n "$pkgver" -s "$desc" -D "$deps" "$@" "$dir"' \
+        sh "$name-$version" "$description" "${dependencies% }" "/build/$name/pkg" "${metadata[@]}"
 }
 service() {
     local name=$1 stage=$2
@@ -106,7 +110,7 @@ in_source sheng-sensor-proxy meson compile -C build
 in_source sheng-sensor-proxy meson install -C build --no-rebuild --destdir /build/sheng-sensor-proxy/pkg
 rm -rf "$stage/usr/lib/systemd"
 service sheng-sensor-proxy "$stage"
-package sheng-sensor-proxy 3.9_1 'IIO Sensor Proxy with Qualcomm SSC support' \
+package sheng-sensor-proxy 3.9_2 'IIO Sensor Proxy with Qualcomm SSC support' \
     glibc glib dbus libgudev polkit libssc sheng-sensors
 
 unpack xiaomi-sheng-thp https://codeload.github.com/ianchb/xiaomi-sheng-thp/tar.gz/34046210932d654a4c0df0121ecc31c008f8148c \

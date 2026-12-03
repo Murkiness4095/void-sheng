@@ -86,7 +86,7 @@ target xbps-install -S -y -u
 target xbps-install -S -y base-system dracut NetworkManager bluez alsa-utils chrony lm_sensors wireless-regdb \
     fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool \
     fcitx5-gtk+3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6 \
-    noto-fonts-ttf noto-fonts-cjk "${desktop_packages[@]}"
+    noto-fonts-ttf noto-fonts-cjk
 if target xbps-query base-container-full >/dev/null 2>&1; then
     target xbps-remove -R -y base-container-full
 fi
@@ -108,10 +108,12 @@ target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s
     sh "linux-sheng-${kernel_version}_${kernel_revision}" 'dracut>=0 kmod>=0 util-linux>=0 sheng-firmware>=0'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
+install -d "$root/etc/xbps.d"
+printf 'virtualpkg=iio-sensor-proxy:sheng-sensor-proxy\n' > "$root/etc/xbps.d/30-sheng-sensors.conf"
 target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
     sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode qbootctl
 if [[ $profile != tty ]]; then
-    target xbps-install -y -R "$build/repository" xiaomi-pen-status
+    target xbps-install -y -R "$build/repository" xiaomi-pen-status "${desktop_packages[@]}"
 fi
 case "$profile" in
     niri|umbriel)
