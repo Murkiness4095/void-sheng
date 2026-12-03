@@ -50,7 +50,7 @@ service() {
 target xbps-install -Syu xbps
 target xbps-install -Syu
 target xbps-install -Sy gcc make meson ninja pkg-config autoconf automake libtool patch \
-    glib-devel libyaml-devel libqmi-devel libmbim-devel protobuf protobuf-c-devel \
+    python3-devel glib-devel libyaml-devel libqmi-devel libmbim-devel protobuf protobuf-c-devel \
     libgudev-devel eudev-libudev-devel polkit-devel libxml2 linux-headers \
     libgusb-devel nss-devel pixman-devel libusb-devel patchelf qt6-base-devel qt6-svg-devel
 
@@ -90,6 +90,8 @@ patch -d "$root/build/libssc" -p1 < "$project/hardware/patches/wait-for-qmi-serv
 in_source libssc meson setup build --prefix=/usr --libdir=lib --buildtype=release
 in_source libssc meson compile -C build
 in_source libssc meson install -C build --no-rebuild --destdir /build/libssc/pkg
+rm -rf "$root/build/libssc/pkg/usr/libexec/installed-tests" \
+    "$root/build/libssc/pkg/usr/share/installed-tests" "$root/build/libssc/pkg/usr/lib"/python3.*
 cp -a "$root/build/libssc/pkg/usr/." "$root/usr/"
 package libssc 0.4.4_1 'Qualcomm Sensor Core client library' glibc glib protobuf-c libqmi
 
