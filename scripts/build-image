@@ -28,7 +28,7 @@ case "$partlabel" in
     *) exit 1 ;;
 esac
 services=(dbus NetworkManager bluetoothd chronyd sheng-sensorspd sheng-sensor-proxy sheng-thp
-    sheng-qtee sheng-devauth sheng-keyboard sheng-mipps)
+    sheng-qtee sheng-devauth sheng-keyboard sheng-mipps sheng-usb-console)
 desktop_packages=()
 case "$profile" in
     tty) ;;
@@ -230,6 +230,8 @@ target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
 chmod 440 "$root/etc/sudoers.d/sheng"
+install -Dm755 "$project/hardware/services/sheng-usb-console/run" "$root/etc/sv/sheng-usb-console/run"
+install -Dm755 "$project/hardware/services/sheng-usb-console/log/run" "$root/etc/sv/sheng-usb-console/log/run"
 for service in "${services[@]}"; do
     if [[ ! -x $root/etc/sv/$service/run ]]; then
         printf 'Missing runit service: %s\n' "$service" >&2

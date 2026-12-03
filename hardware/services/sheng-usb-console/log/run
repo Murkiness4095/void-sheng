@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+umask 077
+mkdir -p /var/log/sheng-usb-console
+exec svlogd -tt /var/log/sheng-usb-console

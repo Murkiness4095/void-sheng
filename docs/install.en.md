@@ -47,3 +47,7 @@ Select slot `a` from bootloader fastboot to return to Android, or `b` for Void. 
 Log in as `sheng` with password `sheng`, or use the credentials chosen at build time. Use `passwd` to replace the initial password. Check the mounted root and filesystem size with `findmnt /` and `df -h /`. The first-boot grow step verifies the ext4 root device before resizing.
 
 Use `nmtui` to connect from a TTY. For remote access, change the initial password and then enable SSH with `sudo ln -s /etc/sv/sshd /var/service/`. For a targeted reboot, try `sudo reboot bootloader` or, when a bootable recovery is installed, `sudo reboot recovery`. Record the destination reached, kernel release and image run when reporting hardware results.
+
+## USB maintenance console
+
+Connect the tablet to a computer with a data cable after booting Void. On a Linux host, open the serial device, usually `/dev/ttyACM0`, at 115200 baud. Press Enter and log in with your normal image account. Service logs are stored in `/var/log/sheng-usb-console/`.

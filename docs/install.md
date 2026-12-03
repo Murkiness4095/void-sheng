@@ -68,3 +68,7 @@ fastboot reboot
 4. 回 fastboot 可尝试 `sudo reboot bootloader`。已装可启动的恢复环境时，可用 `sudo reboot recovery`。验收时记录实际进入的目标，命令会先核对板级重启驱动。
 
 实机验证应记录布局、镜像运行链接、`uname -r`、根分区和失败时的最后一条日志。CI 的镜像检查与实机启动验证各自独立。
+
+## USB 维护控制台
+
+Void 启动后，用数据线连接电脑。Linux 主机上的串口设备通常是 `/dev/ttyACM0`。用串口终端以 115200 波特率打开设备，按 Enter，再用镜像的普通账号登录。服务日志保存在 `/var/log/sheng-usb-console/`。
