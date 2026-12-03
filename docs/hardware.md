@@ -1,6 +1,6 @@
 # Sheng 设备功能
 
-[项目首页](../README.md)
+[项目首页](../README.md) · [English](hardware.en.md)
 
 以 [debian-sheng 默认构建](https://github.com/ianchb/debian-sheng/blob/master/.github/workflows/rootfs.yml) 为设备功能基线。下表记录镜像接入情况。需要真机测试后，才能确认与 Debian 的实际体验一致。
 

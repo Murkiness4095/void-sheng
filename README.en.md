@@ -8,6 +8,7 @@ Void Linux aarch64 glibc on the Xiaomi Pad 6S Pro (`sheng`), with U-Boot, extlin
 | --- | --- |
 | Download, flash or switch systems | [Installation](docs/install.en.md) |
 | Choose a desktop or look up shortcuts | [Desktops](docs/desktop.en.md) |
+| Check board features and hardware verification | [Sheng hardware](docs/hardware.en.md) |
 | Update or roll back a kernel | [Updates and kernel rollback](docs/updates.en.md) |
 | Set credentials or understand GitHub Actions | [Build and publish](docs/build.en.md) |
 

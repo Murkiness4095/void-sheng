@@ -52,7 +52,7 @@ case "$profile" in
     *) printf 'Unknown image profile: %s\n' "$profile" >&2; exit 1 ;;
 esac
 if [[ $profile != tty ]]; then
-    desktop_packages+=(mesa-dri pipewire wireplumber alsa-pipewire xdg-desktop-portal-gtk)
+    desktop_packages+=(mesa-dri pipewire wireplumber alsa-pipewire libspa-bluetooth xdg-desktop-portal-gtk)
 fi
 
 work=$(mktemp -d)
