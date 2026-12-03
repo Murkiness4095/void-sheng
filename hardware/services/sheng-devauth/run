@@ -1,5 +1,13 @@
 #!/bin/sh
 exec 2>&1
-sv check sheng-qtee || exit 1
-while [ ! -e /dev/nanosic_auth ]; do sleep 1; done
+if [ ! -r /usr/lib/firmware/updates/qcom/sm8550/sheng/devauth.mbn ]; then
+    printf '%s\n' 'Sheng keyboard authentication firmware is missing.'
+    exit 1
+fi
+if [ ! -c /dev/nanosic_auth ]; then
+    modprobe hid-nanosic-wn8030 || :
+fi
+while [ ! -c /dev/tee0 ] || [ ! -c /dev/nanosic_auth ] || ! pgrep -x qteesupplicant >/dev/null; do
+    sleep 1
+done
 exec /usr/bin/xiaomi_devauth

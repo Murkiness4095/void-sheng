@@ -49,6 +49,9 @@ package() {
 service() {
     local name=$1 stage=$2
     install -Dm755 "$project/hardware/services/$name/run" "$stage/etc/sv/$name/run"
+    if [[ -f $project/hardware/services/$name/log/run ]]; then
+        install -Dm755 "$project/hardware/services/$name/log/run" "$stage/etc/sv/$name/log/run"
+    fi
 }
 
 target xbps-install -Syu xbps
@@ -129,18 +132,20 @@ in_source sheng-keyboard make install DESTDIR=/build/sheng-keyboard/pkg
 stage=$root/build/sheng-keyboard/pkg
 rm -rf "$stage/usr/lib/systemd"
 service sheng-keyboard "$stage"
-package sheng-keyboard 0.2.0_1 'Sheng keyboard fold angle and microphone indicator' glibc glib libssc sheng-sensors
+package sheng-keyboard 0.2.0_2 'Sheng keyboard fold angle and microphone indicator' glibc glib libssc sheng-sensors
 
 unpack sheng-devauth https://codeload.github.com/ianchb/sheng_devauth/tar.gz/bac03b5bcfefa1467ebad490edd910a6cef8a207 \
     bc48c5263c607ddf798cbc21a2aecde8e72bbbab3843aa662e99668d8722bfb4
 sed -i 's|/usr/lib/firmware/qcom/sm8550/sheng|/usr/lib/firmware/updates/qcom/sm8550/sheng|g' \
     "$root/build/sheng-devauth/main.c"
+sed -i '/int main() {/a\	openlog("xiaomi_devauth", LOG_PERROR | LOG_PID, LOG_DAEMON);' "$root/build/sheng-devauth/main.c"
+sed -i '/syslog(LOG_DEBUG, "UID=/d; /syslog(LOG_DEBUG,.*[Tt]oken/d' "$root/build/sheng-devauth/main.c"
 in_source sheng-devauth make -j "$(nproc)"
 stage=$root/build/sheng-devauth/pkg
 install -Dm755 "$root/build/sheng-devauth/xiaomi_devauth" "$stage/usr/bin/xiaomi_devauth"
 install -Dm644 "$root/build/sheng-devauth/libs/LICENSE" "$stage/usr/share/licenses/sheng-devauth/LICENSE"
 service sheng-devauth "$stage"
-package sheng-devauth 1.0_1 'Sheng keyboard authentication' glibc sheng-fingerprint
+package sheng-devauth 1.0_2 'Sheng keyboard authentication' glibc sheng-fingerprint procps-ng
 
 unpack sheng-fingerprint https://codeload.github.com/ianchb/xiaomi-sheng-fingerprint/tar.gz/76e7301163b0e708f609c9864b3e5833e9f57402 \
     8bd34b74f7543cef648593e303a477638bd8315f5c9fc7dc90c684e646ae9278
@@ -171,7 +176,7 @@ Exec=/usr/libexec/sheng-fprintd
 User=root
 DBUS
 service sheng-qtee "$stage"
-package sheng-fingerprint 0.1.4_1 'Sheng FPC1553 backend and Qualcomm TEE listeners' \
+package sheng-fingerprint 0.1.4_2 'Sheng FPC1553 backend and Qualcomm TEE listeners' \
     glibc glib libgusb nss pixman fprintd
 
 unpack sheng-mipps-auth https://codeload.github.com/ianchb/xiaomi-mipps-auth/tar.gz/9176efbdf276b874fc0a97912a914449a88155fb \

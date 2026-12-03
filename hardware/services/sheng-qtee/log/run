@@ -1,0 +1,4 @@
+#!/bin/sh
+umask 077
+install -d -m700 /var/log/sheng-qtee
+exec svlogd -tt /var/log/sheng-qtee

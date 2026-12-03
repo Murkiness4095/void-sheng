@@ -26,3 +26,6 @@ autostart = ["noctalia", "fcitx5 -d", "pipewire", "sheng-rotate umbriel", "/usr/
 "XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
 "XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+
+[output.DSI-1]
+mode = "3048x2032@120"

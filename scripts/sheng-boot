@@ -34,7 +34,7 @@ menu_temp=$(mktemp /boot/.sheng-bootmenu.XXXXXX)
 entry() {
     printf 'LABEL %s\n  MENU LABEL Linux %s\n' "$1" "$2"
     printf '  LINUX ../sheng/%s/Image\n  FDT ../sheng/%s/sheng.dtb\n  INITRD ../sheng/%s/initramfs.img\n' "$2" "$2" "$2"
-    printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0\n' "$partlabel"
+    printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0 video=DSI-1:3048x2032@120\n' "$partlabel"
 }
 
 if [ ! -d "/usr/lib/modules/$release" ]; then

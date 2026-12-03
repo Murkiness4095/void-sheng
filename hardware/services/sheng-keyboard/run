@@ -1,4 +1,6 @@
 #!/bin/sh
 exec 2>&1
+# Keep keyboard input available if the hinge sensor reports a bad angle.
+while [ ! -f /etc/sheng/enable-keyboard-fold-disable ]; do sleep 5; done
 sv check sheng-sensorspd || exit 1
 exec /usr/libexec/xiaomi-sheng-keyboard-helper --angle

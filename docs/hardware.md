@@ -18,3 +18,19 @@
 验收时注明镜像布局、桌面、Actions 运行链接与 `uname -r`。自动旋转脚本只改变内置显示输出。扬声器、麦克风、传感器和以上外设交互都需要真机验收。
 
 设备包构建脚本为 [build-device-packages](../scripts/build-device-packages)，镜像服务和桌面集成分别在 [hardware](../hardware) 与 [build-image](../scripts/build-image)。
+
+## 内屏与手写笔
+
+新镜像请求内置 `DSI-1` 使用 `3048x2032@120`。Niri 和 Umbriel 的默认会话配置也选择 120 Hz。KDE 和 GNOME 可以用显示设置核对实际模式。焦点笔压测试需要先完成蓝牙配对。
+
+## 键盘排查
+
+原装键盘认证默认启动。翻盖禁用需要手动启用，方便在角度传感器异常时继续输入。新版可用下面的命令查看认证状态与日志。
+
+```sh
+sudo sv status sheng-qtee sheng-devauth
+ls -l /dev/tee0 /dev/nanosic_auth
+sudo tail -n 60 /var/log/sheng-qtee/current /var/log/sheng-devauth/current
+```
+
+如需启用翻盖禁用，创建 `/etc/sheng/enable-keyboard-fold-disable`，后台服务会检测该文件。

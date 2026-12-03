@@ -255,6 +255,7 @@ done
 test -s "$root/usr/lib/modules/$release/modules.dep"
 grep -Fx 'DEFAULT current' "$root/boot/extlinux/extlinux.conf"
 grep -Fx "  LINUX ../sheng/$release/Image" "$root/boot/extlinux/extlinux.conf"
+grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"
 test -s "$root/boot/sheng-bootmenu.env"
 target xbps-query linux-sheng
 for mountpoint in run sys proc dev; do

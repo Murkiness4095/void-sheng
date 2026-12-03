@@ -34,3 +34,7 @@ binds {
     XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
     Mod+Shift+E { quit; }
 }
+
+output "DSI-1" {
+    mode "3048x2032@120"
+}
