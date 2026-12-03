@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+source "$project/scripts/image-sources"
+source "$project/scripts/download"
+output=$(realpath "$1")
+work=$(mktemp -d)
+root=$work/root
+cleanup() {
+    if mountpoint -q "$root/proc"; then
+        umount "$root/proc" || return 1
+    fi
+    if mountpoint -q "$root/dev"; then
+        umount -R "$root/dev" || return 1
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+download "https://repo-default.voidlinux.org/live/current/$rootfs_file" "$work/rootfs.tar.xz" "$rootfs_sha"
+mkdir -p "$root" "$output"
+tar -xpf "$work/rootfs.tar.xz" -C "$root"
+install -d "$root"/{dev,proc,build,packages}
+mount --rbind /dev "$root/dev"
+mount --make-rslave "$root/dev"
+mount -t proc proc "$root/proc"
+rm -f "$root/etc/resolv.conf"
+cp -L /etc/resolv.conf "$root/etc/resolv.conf"
+target() {
+    chroot "$root" "$@"
+}
+
+target xbps-install -Syu xbps
+target xbps-install -Syu
+target xbps-install -Sy meson ninja pkg-config gcc git python3 \
+    wayland-devel wayland-protocols libepoxy-devel MesaLib-devel libglvnd-devel \
+    cairo-devel pango-devel fontconfig-devel freetype-devel harfbuzz-devel libxkbcommon-devel \
+    pipewire-devel wireplumber-devel libsecret-devel libsodium-devel libcurl-devel \
+    pam-devel libwebp-devel libjxl-devel libsndfile-devel sdbus-c++-devel \
+    libmd4c-devel tomlplusplus-devel libical-devel json-c++ stb polkit-devel librsvg-devel \
+    libqalculate-devel libxml2-devel wlroots0.20-devel libinput-devel libdisplay-info-devel \
+    libei-devel pixman-devel libdrm-devel libxcb-devel xcb-util-wm-devel lcms2-devel \
+    acl-devel libarchive-devel liblzma-devel libpng-devel gdk-pixbuf-devel glib-devel
+
+while read -r name ref checksum version; do
+    if [[ -z $name || $name == \#* ]]; then continue; fi
+    source_dir=$root/build/$name
+    mkdir -p "$source_dir"
+    download "https://codeload.github.com/noctalia-dev/$name/tar.gz/$ref" "$work/$name.tar.gz" "$checksum"
+    tar -xf "$work/$name.tar.gz" --strip-components=1 -C "$source_dir"
+
+    deps=(glibc libstdc++ libgcc)
+    options=()
+    case "$name" in
+        noctalia)
+            options+=(-Dtests=disabled -Djemalloc=disabled)
+            deps+=(bash cairo fontconfig freetype git glib harfbuzz hicolor-icon-theme libcurl
+                libglvnd libical libjxl libmd4c libpipewire libqalculate librsvg libsecret
+                libsndfile libsodium libwebp libxkbcommon libxml2 pam-libs pango polkit
+                sdbus-c++ tomlplusplus wayland wireplumber)
+            ;;
+        noctalia-greeter)
+            deps+=(cairo fontconfig freetype greetd glib libglvnd libinput libjxl librsvg
+                libwebp libxkbcommon libxml2 pango tomlplusplus wayland wlroots0.20)
+            ;;
+        umbriel)
+            options+=(-Dtests=disabled -Dharness=disabled -Dlocaled=disabled -Djemalloc=disabled)
+            deps+=(cairo lcms2 libdisplay-info libdrm libei libinput libxcb libxkbcommon pango
+                pixman tomlplusplus wayland wlroots0.20 xcb-util-wm xorg-server-xwayland)
+            ;;
+        luciole)
+            options+=(-Dtests=disabled)
+            deps+=(acl cairo fontconfig freetype gdk-pixbuf glib gvfs harfbuzz libarchive libcurl
+                libglvnd libjxl liblzma libpng librsvg libwebp libxkbcommon libxml2 pango tomlplusplus wayland)
+            ;;
+    esac
+
+    target meson setup "/build/$name/build" "/build/$name" --prefix=/usr --libdir=lib \
+        --buildtype=release --wrap-mode=nodownload -Dwerror=false "${options[@]}"
+    target meson compile -C "/build/$name/build" -j "$(nproc)"
+    target meson install -C "/build/$name/build" --no-rebuild --destdir "/build/$name/pkg"
+    install -Dm644 "$source_dir/LICENSE" "$source_dir/pkg/usr/share/licenses/$name/LICENSE"
+    printf -v dependencies '%s>=0 ' "${deps[@]}"
+    target sh -ec 'cd /packages; xbps-create -A aarch64 -n "$1" -s "$2" -D "$3" "$4"' \
+        sh "$name-$version" "$name for Void Sheng" "${dependencies% }" "/build/$name/pkg"
+done < "$project/scripts/desktop-sources"
+
+cp "$root/packages/"*.xbps "$output/"

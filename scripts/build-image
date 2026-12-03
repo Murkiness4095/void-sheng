@@ -8,6 +8,20 @@ payload=$(realpath "$1")
 output=$(realpath "$2")
 partlabel=$3
 profile=$4
+username=${SHENG_USERNAME:-sheng}
+if [[ ! $username =~ ^[a-z][a-z0-9_-]{0,30}$ || $username == root ]]; then
+    printf 'Invalid login account name.\n' >&2
+    exit 1
+fi
+password=sheng
+if [[ ${SHENG_USE_CUSTOM_PASSWORD:-false} == true ]]; then
+    password=${SHENG_IMAGE_PASSWORD:?Set SHENG_IMAGE_PASSWORD before selecting a custom password}
+    if [[ $password == *$'\n'* || $password == *$'\r'* ]]; then
+        printf 'The image password must be a single line.\n' >&2
+        exit 1
+    fi
+fi
+unset SHENG_IMAGE_PASSWORD
 case "$partlabel" in
     linux|userdata) ;;
     *) exit 1 ;;
@@ -16,12 +30,28 @@ services=(dbus NetworkManager)
 desktop_packages=()
 case "$profile" in
     tty) ;;
-    xfce)
-        desktop_packages=(xfce4 xorg-minimal mesa-dri lightdm lightdm-gtk-greeter dejavu-fonts-ttf)
-        services+=(elogind lightdm)
+    kde)
+        desktop_packages=(kde-plasma sddm dolphin konsole xorg-minimal qt6-wayland)
+        services+=(elogind sddm)
+        ;;
+    gnome)
+        desktop_packages=(gnome gdm)
+        services+=(elogind gdm)
+        ;;
+    niri|umbriel)
+        desktop_packages=(greetd fuzzel kitty xdg-desktop-portal-gnome)
+        if [[ $profile == niri ]]; then
+            desktop_packages+=(niri xwayland-satellite)
+        else
+            desktop_packages+=(xorg-server-xwayland)
+        fi
+        services+=(elogind greetd)
         ;;
     *) printf 'Unknown image profile: %s\n' "$profile" >&2; exit 1 ;;
 esac
+if [[ $profile != tty ]]; then
+    desktop_packages+=(mesa-dri pipewire wireplumber xdg-desktop-portal-gtk)
+fi
 
 work=$(mktemp -d)
 root=$work/root
@@ -51,7 +81,9 @@ target() {
 export XBPS_ARCH=aarch64
 target xbps-install -S -y -u xbps
 target xbps-install -S -y -u
-target xbps-install -S -y base-system dracut NetworkManager "${desktop_packages[@]}"
+target xbps-install -S -y base-system dracut NetworkManager \
+    fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool fcitx5-gtk fcitx5-qt \
+    noto-fonts-ttf noto-fonts-cjk "${desktop_packages[@]}"
 if target xbps-query base-container-full >/dev/null 2>&1; then
     target xbps-remove -R -y base-container-full
 fi
@@ -64,12 +96,22 @@ download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_com
 mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository"
 tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
 chown -hR root:root "$root$build/kernel" "$root$build/firmware"
+if [[ -n ${SHENG_DESKTOP_REPO:-} ]]; then
+    cp "$SHENG_DESKTOP_REPO/"*.xbps "$root$build/repository/"
+fi
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n sheng-firmware-20261113_1 -s "Device firmware for Xiaomi Pad 6S Pro" ../firmware'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s "Device kernel for Xiaomi Pad 6S Pro" -D "$2" ../kernel' \
     sh "linux-sheng-${kernel_version}_${kernel_revision}" 'dracut>=0 kmod>=0 util-linux>=0 sheng-firmware>=0'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 target xbps-install -y -R "$build/repository" linux-sheng
+case "$profile" in
+    niri|umbriel)
+        compositor=()
+        if [[ $profile == umbriel ]]; then compositor=(umbriel); fi
+        target xbps-install -y -R "$build/repository" noctalia noctalia-greeter luciole "${compositor[@]}"
+        ;;
+esac
 public_key=$project/keys/b6:0e:3b:d8:fa:8c:c2:23:24:a1:af:b8:97:32:23:14.plist
 if [[ -n ${SHENG_XBPS_SIGNING_KEY:-} ]]; then
     private_key=$root$build/private.pem
@@ -91,8 +133,41 @@ rm -rf "$root$build"
 
 printf 'void-sheng\n' > "$root/etc/hostname"
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
-target useradd -m -G wheel -s /bin/bash sheng
-printf 'sheng:sheng\n' | target chpasswd
+skel=$root/etc/skel/.config
+install -Dm644 "$project/profiles/common/fcitx5-profile" "$skel/fcitx5/profile"
+printf '\nXMODIFIERS=@im=fcitx\nQT_IM_MODULES=wayland;fcitx\n' >> "$root/etc/environment"
+case "$profile" in
+    kde)
+        install -Dm644 "$project/profiles/kde/kwinrc" "$skel/kwinrc"
+        install -d "$skel/autostart"
+        printf '[Desktop Entry]\nHidden=true\n' > "$skel/autostart/org.fcitx.Fcitx5.desktop"
+        ;;
+    gnome)
+        install -Dm644 "$project/profiles/common/fcitx5-autostart.desktop" "$skel/autostart/org.fcitx.Fcitx5.desktop"
+        ;;
+    niri|umbriel)
+        config=config.kdl
+        if [[ $profile == umbriel ]]; then config=config.toml; fi
+        install -Dm644 "$project/profiles/$profile/$config" "$skel/$profile/$config"
+        cat > "$root/etc/greetd/config.toml" <<EOF
+[terminal]
+vt = 7
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session -- --session $profile"
+user = "_greeter"
+EOF
+        target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
+        if [[ $profile == niri ]]; then
+            target niri --config "/etc/skel/.config/niri/$config" validate
+        else
+            target umbriel config validate -c "/etc/skel/.config/umbriel/$config"
+        fi
+        ;;
+esac
+target useradd -m -G wheel -s /bin/bash "$username"
+printf '%s:%s\n' "$username" "$password" | target chpasswd
+unset password
 target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
@@ -101,10 +176,14 @@ for service in "${services[@]}"; do
     test -d "$root/etc/sv/$service"
     ln -sfn "/etc/sv/$service" "$root/etc/runit/runsvdir/default/$service"
 done
-if [[ $profile == xfce ]]; then
-    target xbps-query xfce4
-    test -s "$root/usr/share/xsessions/xfce.desktop"
-fi
+install -Dm755 "$project/scripts/sheng-grow-root" "$root/usr/libexec/sheng-grow-root"
+printf '\n/usr/libexec/sheng-grow-root\n' >> "$root/etc/rc.local"
+cc -static -O2 -Wall -Wextra -o "$work/sheng-restart2" "$project/scripts/sheng-restart2.c"
+install -Dm755 "$work/sheng-restart2" "$root/usr/libexec/sheng-restart2"
+install -Dm755 "$project/scripts/sheng-reboot" "$root/usr/local/bin/reboot"
+install -Dm644 "$project/scripts/sheng-reboot-shutdown" "$root/etc/runit/shutdown.d/95-sheng-reboot.sh"
+printf 'Defaults secure_path="/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin"\n' > "$root/etc/sudoers.d/sheng-path"
+chmod 440 "$root/etc/sudoers.d/sheng-path"
 # This is a fresh image. Drop downloaded archives without loading repository metadata.
 find "$root/var/cache/xbps" -maxdepth 1 -type f \( -name '*.xbps' -o -name '*.xbps.sig2' \) -delete
 rm -f "$root/etc/resolv.conf"

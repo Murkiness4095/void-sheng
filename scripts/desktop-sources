@@ -1,0 +1,5 @@
+# Project, source ref, archive SHA-256, XBPS version.
+noctalia v5.6.0 c2f0fcc30bae289ecc39ab495ae68120c5882902371cde14f4f08b8bf14210a1 5.6.0_1
+noctalia-greeter v1.7.2 bec4e3bc62448ec46f39daf324245e4df9bcc4e4f1ae4b503d13d840bf99747b 1.7.2_1
+umbriel f38b0ea2f2f458cec8b98aed1a9c060f81c2b516 c6db931a0a0e2924ae9129b2f9e345dd995aabd2aaa73f808973c2d6f1750ffa 0.1.0.git20261203_1
+luciole c9e84d5b71b109a5bb640f30dadbfb0f8bc5cb77 ebfde37c719cac874ad7a659cb797a61741acf411eae1f2a67e32eeb2bd7474e 0.1.0.git20261203_1

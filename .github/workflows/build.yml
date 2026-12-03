@@ -9,7 +9,15 @@ on:
       profile:
         type: string
         required: true
+      username:
+        type: string
+        required: true
+      use_custom_password:
+        type: boolean
+        required: true
     secrets:
+      SHENG_IMAGE_PASSWORD:
+        required: false
       SHENG_XBPS_SIGNING_KEY:
         required: false
 
@@ -113,12 +121,30 @@ jobs:
         with:
           name: uboot
           path: dist/images
+      - uses: actions/cache/restore@v4
+        id: desktop-cache
+        if: github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel'
+        with:
+          path: ${{ runner.temp }}/sheng-desktop-repo
+          key: sheng-desktop-v1-${{ runner.arch }}-${{ hashFiles('scripts/desktop-sources', 'scripts/build-desktop-packages') }}
+      - name: Build Noctalia desktop packages
+        if: (github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel') && steps.desktop-cache.outputs.cache-hit != 'true'
+        run: sudo scripts/build-desktop-packages "$RUNNER_TEMP/sheng-desktop-repo"
+      - uses: actions/cache/save@v4
+        if: (github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel') && steps.desktop-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/sheng-desktop-repo
+          key: ${{ steps.desktop-cache.outputs.cache-primary-key }}
       - name: Package XBPS repository and build Void rootfs
         env:
           SHENG_XBPS_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_XBPS_SIGNING_KEY || '' }}
+          SHENG_USERNAME: ${{ inputs.username }}
+          SHENG_USE_CUSTOM_PASSWORD: ${{ inputs.use_custom_password }}
+          SHENG_IMAGE_PASSWORD: ${{ inputs.use_custom_password && secrets.SHENG_IMAGE_PASSWORD || '' }}
+          SHENG_DESKTOP_REPO: ${{ (github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel') && format('{0}/sheng-desktop-repo', runner.temp) || '' }}
           SHENG_USE_REPOSITORY: ${{ github.ref == 'refs/heads/main' }}
         run: |
-          sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY \
+          sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY,SHENG_USERNAME,SHENG_USE_CUSTOM_PASSWORD,SHENG_IMAGE_PASSWORD,SHENG_DESKTOP_REPO \
             scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL" "$PROFILE"
       - name: Write image checksums
         working-directory: dist/images

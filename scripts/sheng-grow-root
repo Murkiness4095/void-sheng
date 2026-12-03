@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+stamp=/var/lib/void-sheng/root-grown
+[ ! -e "$stamp" ] || exit 0
+
+partlabel=$(cat /etc/sheng-root-partlabel)
+case "$partlabel" in
+    linux|userdata) ;;
+    *) exit 1 ;;
+esac
+partition=/dev/disk/by-partlabel/$partlabel
+if [ ! -b "$partition" ]; then
+    udevadm settle --timeout=10 --exit-if-exists="$partition"
+fi
+
+[ -b "$partition" ] &&
+    [ "$(findmnt -nro FSTYPE /)" = ext4 ] &&
+    [ "$(findmnt -nro MAJ:MIN /)" = "$(lsblk -dnro MAJ:MIN "$partition")" ] || {
+    printf 'Void Sheng: unable to identify the ext4 root partition for expansion.\n' >&2
+    exit 1
+}
+
+resize2fs "$partition"
+install -d "${stamp%/*}"
+touch "$stamp"
