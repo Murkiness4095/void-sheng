@@ -13,13 +13,14 @@ if [[ ! $username =~ ^[a-z][a-z0-9_-]{0,30}$ || $username == root ]]; then
     printf 'Invalid login account name.\n' >&2
     exit 1
 fi
-password=sheng
-if [[ ${SHENG_USE_CUSTOM_PASSWORD:-false} == true ]]; then
-    password=${SHENG_IMAGE_PASSWORD:?Set SHENG_IMAGE_PASSWORD before selecting a custom password}
-    if [[ $password == *$'\n'* || $password == *$'\r'* ]]; then
-        printf 'The image password must be a single line.\n' >&2
-        exit 1
-    fi
+if [[ ${SHENG_USE_CUSTOM_PASSWORD:-false} == true && -z ${SHENG_IMAGE_PASSWORD:-} ]]; then
+    printf 'Set SHENG_IMAGE_PASSWORD before selecting a custom password secret.\n' >&2
+    exit 1
+fi
+password=${SHENG_IMAGE_PASSWORD:-sheng}
+if [[ $password == *$'\n'* || $password == *$'\r'* ]]; then
+    printf 'The image password must be a single line.\n' >&2
+    exit 1
 fi
 unset SHENG_IMAGE_PASSWORD
 case "$partlabel" in

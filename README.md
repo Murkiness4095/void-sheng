@@ -11,7 +11,7 @@
 
 首版尚待真机验收。双系统先核对 Android A 槽和专用 `linux` 分区，备份数据及启动槽。刷写步骤参考 [arch-sheng 安装说明](https://github.com/Murkiness4095/arch-sheng/blob/main/docs/install.md)，使用本次 CI 生成的对应布局产物。单系统镜像写入 `userdata` 会清除 Android 数据。
 
-用户名和初始密码均为 `sheng`。登录后运行 `passwd` 修改初始密码。手动运行 CI 时可以填写 `username`。若需自定义密码，在仓库 Actions secrets 配置 `SHENG_IMAGE_PASSWORD`，运行时勾选 `use_custom_password`。TTY 可用 `nmtui` 连接 Wi‑Fi，图形镜像可通过登录界面登录。镜像默认启动 NetworkManager，SSH 默认关闭。需要远程登录时，先改密，再运行 `sudo ln -s /etc/sv/sshd /var/service/` 启动 SSH。
+用户名和初始密码均为 `sheng`。登录后运行 `passwd` 修改初始密码。手动运行 CI 时可以填写 `username` 和 `password`，默认都是 `sheng`。直接填写的密码会显示在运行元数据中。也可以在仓库 Actions secrets 配置 `SHENG_IMAGE_PASSWORD` 并勾选 `use_custom_password`，以 Secret 覆盖表单密码。TTY 可用 `nmtui` 连接 Wi‑Fi，图形镜像可通过登录界面登录。镜像默认启动 NetworkManager，SSH 默认关闭。需要远程登录时，先改密，再运行 `sudo ln -s /etc/sv/sshd /var/service/` 启动 SSH。
 
 ## 桌面与快捷键
 

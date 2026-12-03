@@ -144,6 +144,18 @@ jobs:
           SHENG_DESKTOP_REPO: ${{ (github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel') && format('{0}/sheng-desktop-repo', runner.temp) || '' }}
           SHENG_USE_REPOSITORY: ${{ github.ref == 'refs/heads/main' }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$SHENG_USE_CUSTOM_PASSWORD" != true ]]; then
+            SHENG_IMAGE_PASSWORD=$(python3 -c '
+          import json
+          import sys
+          with open(sys.argv[1]) as event:
+              password = json.load(event).get("inputs", {}).get("password") or "sheng"
+          if "\n" in password or "\r" in password:
+              raise SystemExit("The image password must be a single line.")
+          print(password, end="")
+          ' "$GITHUB_EVENT_PATH")
+            export SHENG_IMAGE_PASSWORD
+          fi
           sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY,SHENG_USERNAME,SHENG_USE_CUSTOM_PASSWORD,SHENG_IMAGE_PASSWORD,SHENG_DESKTOP_REPO \
             scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL" "$PROFILE"
       - name: Write image checksums

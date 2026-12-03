@@ -16,6 +16,10 @@ on:
         description: Login account
         type: string
         default: sheng
+      password:
+        description: Login password (visible in workflow run metadata)
+        type: string
+        default: sheng
       use_custom_password:
         description: Use the SHENG_IMAGE_PASSWORD repository secret
         type: boolean
