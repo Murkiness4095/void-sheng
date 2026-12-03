@@ -54,7 +54,8 @@ mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository
 tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
 chown -hR root:root "$root$build/kernel" "$root$build/firmware"
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n sheng-firmware-20261113_1 -s "Device firmware for Xiaomi Pad 6S Pro" ../firmware'
-target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s "Device kernel for Xiaomi Pad 6S Pro" -D "dracut kmod util-linux sheng-firmware" ../kernel' sh "linux-sheng-${kernel_version}_${kernel_revision}"
+target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s "Device kernel for Xiaomi Pad 6S Pro" -D "$2" ../kernel' \
+    sh "linux-sheng-${kernel_version}_${kernel_revision}" 'dracut>=0 kmod>=0 util-linux>=0 sheng-firmware>=0'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 target xbps-install -y -R "$build/repository" linux-sheng
