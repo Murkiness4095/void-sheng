@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
-source "$project/scripts/sources"
+source "$project/scripts/kernel-sources"
+source "$project/scripts/image-sources"
 source "$project/scripts/download"
 payload=$(realpath "$1")
 output=$(realpath "$2")

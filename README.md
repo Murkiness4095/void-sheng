@@ -16,4 +16,8 @@ TTY 用户名和初始密码均为 `sheng`，首次登录强制改密。镜像�
 
 PR 和手动构建生成独立的开发镜像及未签名的 `xbps-repository` artifact。将开发源解压到设备后，可通过 `sudo xbps-install -R /绝对路径/repository -Su` 测试。
 
-更新配置阶段生成同版本的 Image、DTB、initramfs 和模块，再切换 extlinux 配置。已有可用条目会保留在 U-Boot 菜单中。部署失败后可运行 `sudo xbps-reconfigure -f linux-sheng` 重试。改动内核或部署脚本时需递增 `scripts/sources` 中的版本或修订号。
+更新配置阶段生成同版本的 Image、DTB、initramfs 和模块，再切换 extlinux 配置。已有可用条目会保留在 U-Boot 菜单中。部署失败后可运行 `sudo xbps-reconfigure -f linux-sheng` 重试。改动内核或部署脚本时需递增 `scripts/kernel-sources` 中的版本或修订号。
+
+## CI 缓存
+
+U-Boot 按固定的上游提交和 GPT 布局缓存，命中后跳过 Nix 安装及编译。设备内核按源码、配置和构建脚本缓存，命中后直接用 Image、DTB 和模块打包。内核有变更时，ccache 会尝试复用同一 ARM64 runner 系列的编译结果，并在日志输出命中统计。Void 用户态每次都从官方软件源更新。

@@ -29,8 +29,15 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
     steps:
+      - uses: actions/cache@v4
+        id: uboot-cache
+        with:
+          path: dist
+          key: sheng-uboot-v1-${{ runner.arch }}-${{ env.PARTLABEL }}-${{ env.UBOOT_REFERENCE }}
       - uses: cachix/install-nix-action@v31
+        if: steps.uboot-cache.outputs.cache-hit != 'true'
       - name: Build U-Boot
+        if: steps.uboot-cache.outputs.cache-hit != 'true'
         run: |
           case "$PARTLABEL" in
             linux) package=u-boot-dual ;;
@@ -39,6 +46,10 @@ jobs:
           nix build "${UBOOT_REFERENCE}#$package"
           mkdir -p dist
           cp result/boot.img "dist/uboot-$PARTLABEL.img"
+          (cd dist && sha256sum -- "uboot-$PARTLABEL.img" > SHA256SUMS)
+      - name: Verify U-Boot artifact
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: uboot
@@ -48,20 +59,49 @@ jobs:
   image:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
+    env:
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 750M
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         id: kernel-cache
         with:
           path: ${{ runner.temp }}/sheng-kernel
-          key: sheng-kernel-${{ runner.arch }}-${{ hashFiles('scripts/sources', 'scripts/build-kernel') }}
+          key: sheng-kernel-v1-ubuntu24.04-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
+      - uses: actions/cache/restore@v4
+        id: compiler-cache
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/sheng-ccache
+          key: sheng-ccache-v1-ubuntu24.04-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
+          restore-keys: sheng-ccache-v1-ubuntu24.04-${{ runner.arch }}-
       - name: Install build dependencies
+        env:
+          KERNEL_CACHE_HIT: ${{ steps.kernel-cache.outputs.cache-hit }}
         run: |
+          packages=(android-sdk-libsparse-utils)
+          if [[ "$KERNEL_CACHE_HIT" != true ]]; then
+            packages+=(bc bison ccache flex gettext kmod libelf-dev libssl-dev dwarves liblz4-tool zstd)
+          fi
+          if command -v img2simg >/dev/null && [[ "$KERNEL_CACHE_HIT" == true ]]; then
+            exit 0
+          fi
           sudo apt-get update
-          sudo apt-get install -y bc bison flex gettext kmod libelf-dev libssl-dev dwarves liblz4-tool zstd android-sdk-libsparse-utils
+          sudo apt-get install -y "${packages[@]}"
       - name: Build device kernel
         if: steps.kernel-cache.outputs.cache-hit != 'true'
-        run: scripts/build-kernel "$RUNNER_TEMP/sheng-kernel"
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/sheng-ccache
+        run: |
+          ccache --zero-stats
+          scripts/build-kernel "$RUNNER_TEMP/sheng-kernel"
+          ccache --show-stats
+      - uses: actions/cache/save@v4
+        if: steps.kernel-cache.outputs.cache-hit != 'true' && steps.compiler-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/sheng-ccache
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
       - uses: actions/cache/save@v4
         if: steps.kernel-cache.outputs.cache-hit != 'true'
         with:
