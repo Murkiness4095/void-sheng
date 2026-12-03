@@ -24,11 +24,11 @@ Niri uses `xwayland-satellite` for X11 applications. Umbriel starts its integrat
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
 | Open terminal | Super+T | Super+Enter |
-| Noctalia launcher / control center | Super+Space / S | Super+Space / S |
-| Focus / move | Super+arrows / Super+Shift+arrows | Super+arrows / Super+Shift+arrows |
+| Noctalia launcher / control center | Super+Space / Super+S | Tap Super / Super+S |
+| Focus / move | Super+arrows / Super+Ctrl+arrows | Super+arrows / Super+Shift+arrows |
 | Previous / next workspace | Super+Page Up / Page Down | Super+Page Up / Page Down |
 | Close window | Super+Q | Super+Q |
-| Screenshot | Print, Ctrl+Print, or Ctrl+F4 | — |
-| Leave session | Super+Shift+E | Super+Shift+Escape |
+| Region / full-screen / window screenshot | Print / Ctrl+Print or Ctrl+F4 / Alt+Print | Print / Ctrl+Print or Ctrl+F4 / Alt+Print |
+| Leave session | Super+Shift+E | Super+Escape |
 
 The image copies the [Niri](../profiles/niri/config.kdl) or [Umbriel](../profiles/umbriel/config.toml) configuration into the new user's home directory. Include the profile and Actions run when reporting device behavior.

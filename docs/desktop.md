@@ -28,12 +28,12 @@ Niri 镜像预装 `xwayland-satellite` 来运行 X11 应用。Umbriel 镜像预�
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
 | 打开终端 | Super+T | Super+Enter |
-| Noctalia 启动器 / 控制中心 | Super+Space / S | Super+Space / S |
+| Noctalia 启动器 / 控制中心 | Super+Space / S | 单按 Super / Super+S |
 | 移动焦点 | Super+方向键 | Super+方向键 |
-| 移动窗口或列 | Super+Shift+方向键 | Super+Shift+方向键 |
+| 移动窗口或列 | Super+Ctrl+方向键 | Super+Shift+方向键 |
 | 上一个 / 下一个工作区 | Super+Page Up / Page Down | Super+Page Up / Page Down |
 | 关闭窗口 | Super+Q | Super+Q |
-| 截图 | Print、Ctrl+Print 或 Ctrl+F4 | — |
-| 退出会话 | Super+Shift+E | Super+Shift+Escape |
+| 区域 / 全屏 / 窗口截图 | Print / Ctrl+Print 或 Ctrl+F4 / Alt+Print | Print / Ctrl+Print 或 Ctrl+F4 / Alt+Print |
+| 退出会话 | Super+Shift+E | Super+Escape |
 
 配置文件为 [Niri config.kdl](../profiles/niri/config.kdl) 和 [Umbriel config.toml](../profiles/umbriel/config.toml)。如需报告问题，请注明桌面、镜像运行链接，以及触摸、旋转、屏幕键盘、输入法或显示输出中的具体一项。
