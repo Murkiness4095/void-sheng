@@ -1,0 +1,30 @@
+# Desktops
+
+[Project home](../README.en.md) · [简体中文](desktop.md)
+
+Both layouts offer the same profiles.
+
+| Profile | Session | Login |
+| --- | --- | --- |
+| `tty` | Text console | Console login |
+| `kde` | KDE Plasma, Dolphin and Konsole | SDDM |
+| `gnome` | GNOME | GDM |
+| `niri` | Niri with Noctalia | greetd and Noctalia Greeter |
+| `umbriel` | Umbriel with Noctalia | greetd and Noctalia Greeter |
+
+Every profile includes Fastfetch, Firefox, Fcitx5 and Rime. Graphical applications need a graphical session. In a graphical session, use Ctrl+Space to toggle the input method. KWin starts Fcitx5 as the Wayland input method on KDE. GNOME starts it through desktop autostart. Niri and Umbriel start it from the compositor configuration.
+
+## Niri and Umbriel
+
+Noctalia supplies the bar, Luciole the file manager, Fuzzel the application launcher and Kitty the terminal.
+
+| Action | Niri | Umbriel |
+| --- | --- | --- |
+| Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
+| Noctalia launcher / control center | Super+Space / S | Super+Space / S |
+| Focus / move | Super+arrows / Super+Shift+arrows | Super+arrows / Super+Shift+arrows |
+| Previous / next workspace | Super+Page Up / Page Down | Super+Page Up / Page Down |
+| Close window | Super+Q | Super+Q |
+| Leave session | Super+Shift+E | Super+Shift+Escape |
+
+The image copies the [Niri](../profiles/niri/config.kdl) or [Umbriel](../profiles/umbriel/config.toml) configuration into the new user's home directory. Include the profile and Actions run when reporting device behavior.
