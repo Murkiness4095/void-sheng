@@ -27,7 +27,7 @@ case "$partlabel" in
     linux|userdata) ;;
     *) exit 1 ;;
 esac
-services=(dbus NetworkManager bluetoothd sheng-sensorspd sheng-sensor-proxy sheng-thp
+services=(dbus NetworkManager bluetoothd chronyd sheng-sensorspd sheng-sensor-proxy sheng-thp
     sheng-qtee sheng-devauth sheng-keyboard sheng-mipps)
 desktop_packages=()
 case "$profile" in
@@ -83,7 +83,7 @@ target() {
 export XBPS_ARCH=aarch64
 target xbps-install -S -y -u xbps
 target xbps-install -S -y -u
-target xbps-install -S -y base-system dracut NetworkManager bluez alsa-utils \
+target xbps-install -S -y base-system dracut NetworkManager bluez alsa-utils chrony lm_sensors wireless-regdb \
     fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool \
     fcitx5-gtk+3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6 \
     noto-fonts-ttf noto-fonts-cjk "${desktop_packages[@]}"
@@ -109,7 +109,7 @@ target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
-    sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode
+    sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode qbootctl
 if [[ $profile != tty ]]; then
     target xbps-install -y -R "$build/repository" xiaomi-pen-status
 fi

@@ -196,4 +196,12 @@ install -Dm644 "$root/build/xiaomi-pen-status/xiaomi-pen-status.desktop" "$stage
 install -Dm644 "$root/build/xiaomi-pen-status/xiaomi-pen-status.svg" "$stage/usr/share/icons/hicolor/scalable/apps/xiaomi-pen-status.svg"
 package xiaomi-pen-status 0.2.3_1 'Xiaomi Focus Pen status and pairing utility' glibc libstdc++ qt6-base qt6-svg bluez xiaomi-sheng-thp
 
+unpack qbootctl https://codeload.github.com/linux-msm/qbootctl/tar.gz/refs/tags/0.2.2 \
+    e66b361f86fac413f6a96974b4045a1fbc385f9eb6cee7fa8a26e0ca77c74a51
+in_source qbootctl meson setup build --prefix=/usr --buildtype=release
+in_source qbootctl meson compile -C build
+in_source qbootctl meson install -C build --no-rebuild --destdir /build/qbootctl/pkg
+install -Dm644 "$root/build/qbootctl/LICENSE" "$root/build/qbootctl/pkg/usr/share/licenses/qbootctl/LICENSE"
+package qbootctl 0.2.2_1 'Qualcomm A/B slot management for Sheng' glibc
+
 cp "$root/packages/"*.xbps "$output/"

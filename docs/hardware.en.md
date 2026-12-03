@@ -13,5 +13,6 @@ The [debian-sheng build](https://github.com/ianchb/debian-sheng/blob/master/.git
 | Fingerprint | FPC1553 backend and fprintd D-Bus service | `fprintd-enroll` and `fprintd-verify`. Test login integration separately |
 | Charging | Xiaomi MiPPS service and the charger-only framebuffer UI | Verify negotiation and behavior when connecting or disconnecting power while shut down |
 | WLAN identity | Read the factory MAC from the read-only `persist` partition | Compare the MAC and test connection and rejoining |
+| A/B boot slots | Include `qbootctl` for reading and managing Qualcomm boot slots | Run `sudo qbootctl` to inspect the current slot and boot state |
 
 When reporting results, include the image layout, desktop profile, Actions run, and `uname -r`.

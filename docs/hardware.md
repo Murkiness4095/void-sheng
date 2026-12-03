@@ -13,6 +13,7 @@
 | 指纹 | FPC1553 后端、QTEE 监听和 fprintd D-Bus 服务 | 用 `fprintd-enroll`、`fprintd-verify` 验收。登录界面指纹策略需实测 |
 | 充电 | MiPPS udev 触发与 runit 后台服务，充电模式参数存在时启动充电画面 | 记录协商结果，检查关机插电、拔线及开机键 |
 | Wi‑Fi 原厂 MAC | 只读挂载 `persist`，按 Debian 的路径读取 `kiwi_v2/wlan_mac.bin` | 比对原厂 MAC，连接并重连 Wi‑Fi |
+| A/B 槽位 | 安装 `qbootctl`，用于查看或管理 Qualcomm 槽位 | 用 `sudo qbootctl` 核对当前槽与启动状态 |
 
 验收时注明镜像布局、桌面、Actions 运行链接与 `uname -r`。自动旋转脚本只改变内置显示输出。扬声器、麦克风、传感器和以上外设交互都需要真机验收。
 
