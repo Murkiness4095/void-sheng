@@ -18,6 +18,8 @@ Every profile includes Fastfetch, Firefox, Fcitx5 and Rime. Graphical applicatio
 
 Noctalia supplies the bar, Luciole the file manager, Fuzzel the application launcher and Kitty the terminal.
 
+Niri uses `xwayland-satellite` for X11 applications. Umbriel starts its integrated Xwayland session on demand with the packaged `xorg-server-xwayland` server.
+
 | Action | Niri | Umbriel |
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |

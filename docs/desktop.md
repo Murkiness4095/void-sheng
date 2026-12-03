@@ -22,6 +22,8 @@
 
 两种镜像都用 Noctalia 提供状态栏、Luciole 打开文件、Fuzzel 启动应用、Kitty 打开终端。Noctalia Greeter 在登录界面启动对应会话。键位写入新用户的配置目录，可自行编辑。
 
+Niri 镜像预装 `xwayland-satellite` 来运行 X11 应用。Umbriel 镜像预装 `xorg-server-xwayland`，由合成器按需启动。
+
 | 操作 | Niri | Umbriel |
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
