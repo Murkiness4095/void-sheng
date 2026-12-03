@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}-${{ inputs.partlabel || 'linux' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   PARTLABEL: ${{ inputs.partlabel || 'linux' }}
@@ -50,14 +50,27 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: kernel-cache
+        with:
+          path: ${{ runner.temp }}/sheng-kernel
+          key: sheng-kernel-${{ runner.arch }}-${{ hashFiles('scripts/sources', 'scripts/build-kernel', 'scripts/kernel-install', 'scripts/sheng-boot') }}
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison flex gettext kmod libelf-dev libssl-dev dwarves liblz4-tool zstd android-sdk-libsparse-utils
       - name: Build device kernel
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
         run: scripts/build-kernel "$RUNNER_TEMP/sheng-kernel"
+      - uses: actions/cache/save@v4
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/sheng-kernel
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
       - name: Package XBPS repository and build Void rootfs
-        run: sudo scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL"
+        env:
+          SHENG_XBPS_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_XBPS_SIGNING_KEY || '' }}
+        run: sudo --preserve-env=SHENG_XBPS_SIGNING_KEY scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL"
       - uses: actions/upload-artifact@v4
         with:
           name: rootfs
@@ -92,3 +105,37 @@ jobs:
           path: dist/
           if-no-files-found: error
           compression-level: 1
+
+  publish-repository:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: bundle
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xbps-repository
+          path: site/xbps
+      - name: Verify signed repository files
+        run: |
+          test -s site/xbps/aarch64-repodata
+          for package in site/xbps/*.xbps; do
+            test -s "$package.sig2"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Verify published index
+        env:
+          PAGES_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-all-errors \
+            --output "$RUNNER_TEMP/published-repodata" "${PAGES_URL%/}/xbps/aarch64-repodata"
+          cmp site/xbps/aarch64-repodata "$RUNNER_TEMP/published-repodata"

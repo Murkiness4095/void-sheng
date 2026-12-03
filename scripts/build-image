@@ -49,11 +49,26 @@ cp -a "$payload" "$root$build/kernel"
 download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_commit" "$work/firmware.tar.gz" "$firmware_sha"
 mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository"
 tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
+chown -hR root:root "$root$build/kernel" "$root$build/firmware"
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n sheng-firmware-20261113_1 -s "Device firmware for Xiaomi Pad 6S Pro" ../firmware'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s "Device kernel for Xiaomi Pad 6S Pro" -D "dracut kmod util-linux sheng-firmware" ../kernel' sh "linux-sheng-${kernel_version}_${kernel_revision}"
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 target xbps-install -y -R "$build/repository" linux-sheng
+if [[ -n ${SHENG_XBPS_SIGNING_KEY:-} ]]; then
+    private_key=$root$build/private.pem
+    (umask 077; printf '%s\n' "$SHENG_XBPS_SIGNING_KEY" > "$private_key")
+    unset SHENG_XBPS_SIGNING_KEY
+    public_key=$project/keys/b6:0e:3b:d8:fa:8c:c2:23:24:a1:af:b8:97:32:23:14.plist
+    openssl rsa -in "$private_key" -pubout > "$work/public.pem"
+    python3 -c 'import plistlib, sys; from pathlib import Path; assert plistlib.loads(Path(sys.argv[1]).read_bytes())["public-key"] == Path(sys.argv[2]).read_bytes()' "$public_key" "$work/public.pem"
+    target xbps-rindex --privkey "$build/private.pem" --signedby 'Void Sheng' -s "$build/repository"
+    target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex --privkey ../private.pem -S ./*.xbps'
+    rm "$private_key"
+    install -Dm644 "$public_key" "$root/var/db/xbps/keys/${public_key##*/}"
+    install -d "$root/etc/xbps.d"
+    printf 'repository=https://murkiness4095.github.io/void-sheng/xbps\n' > "$root/etc/xbps.d/20-sheng.conf"
+fi
 cp "$root$build/repository/"* "$output/repository/"
 rm -rf "$root$build"
 
@@ -88,6 +103,6 @@ done
 raw="$work/rootfs.ext4"
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 384 * 1024 * 1024))" "$raw"
-mkfs.ext4 -q -F -L void-sheng -m 0 -d "$root" "$raw"
+mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed -L void-sheng -m 0 -d "$root" "$raw"
 e2fsck -fn "$raw"
 img2simg "$raw" "$output/rootfs-$partlabel.img"

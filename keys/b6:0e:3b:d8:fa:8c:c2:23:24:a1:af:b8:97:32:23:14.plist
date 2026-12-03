@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>public-key</key>
+	<data>
+	LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVG
+	QUFPQ0FZOEFNSUlCaWdLQ0FZRUF5ajNVNUJraWhJVzBOWG5uTmZBNgpEMVF3b2ovb0Zk
+	VE16TnRqYXRaUXJaelN5ajRwc2dUaTdJNE5sbzFBTTBQaVNzV1dZR2Q3T0p2enFVTlVy
+	cTNjCkJUSWpVNVpyRlNlRmNSOWZFSHdiQ1luWS9mWTFPMWwzck5XRGU4dkpRMWhCeXgz
+	Sm85eHp3RWF0SW1uRVhiYUgKUlROOHl4cUdGck1WVDdhUlBSR1RuaWdCd1VzcFJQaDNu
+	cDlybmJ2R2tScTdvcU8vN2FIR1JBNHpZa3Y3THhYdQpUVCt4UW9PZ0t6bjBRNEpOaFg3
+	RTFxUWVKdWVaSzBZL3EzOFVrbkFPMmh0RWRJQ1BEUEt0TURZVWFSdk5uWjkvCkMyaXJV
+	V2VnN0NnV0xUcHl1OEZKVS85VnFvZmNsVDB4SjVra0NVRDZITXNQUTVMdnloaGl1QlVN
+	SW9LeTNBWnoKcXV4Q0RnZ0NoYm5GcStkRWFsb3hrZzQxVi96d2FPWklLTGthYWFGVXpo
+	VGJhSmxqU2I4Z1hoSkZJa256VVdnagpteVhBZ3h3dlpZWDRNSHVlTG0waTQyM2pUN0w4
+	cy9UaHZ4Ukd5b2laZGo2VjFSNWZJckxibUJ6VkdDbmNDY1B0CndZVHNDc0ViMDdGL3lP
+	ajlNSHJBNEI4NmRVQTBta2dvVjdWc0djdTVuTkNoQWdNQkFBRT0KLS0tLS1FTkQgUFVC
+	TElDIEtFWS0tLS0tCg==
+	</data>
+	<key>public-key-size</key>
+	<integer>3072</integer>
+	<key>signature-by</key>
+	<string>Void Sheng</string>
+</dict>
+</plist>

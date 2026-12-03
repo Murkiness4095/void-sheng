@@ -12,6 +12,8 @@ TTY 用户名和初始密码均为 `sheng`，首次登录强制改密。镜像�
 
 ## 更新
 
-官方 Void 用户态用 `sudo xbps-install -Su` 更新。CI 另生成含 `linux-sheng` 和 `sheng-firmware` 的 `xbps-repository` artifact。开发期间可解压到设备并通过 `sudo xbps-install -R /绝对路径/repository -Su` 合并更新。未签名的 CI artifact 只用于本地测试。
+主分支的 push 构建会把签名的 `linux-sheng` 和 `sheng-firmware` 发布到 [Void Sheng XBPS 仓库](https://murkiness4095.github.io/void-sheng/xbps/aarch64-repodata)，镜像预置仓库地址和公钥。用 `sudo xbps-install -Su` 同时更新 Void 官方软件和设备包。XBPS 公钥指纹为 `b6:0e:3b:d8:fa:8c:c2:23:24:a1:af:b8:97:32:23:14`。
+
+PR 和手动构建生成独立的开发镜像及未签名的 `xbps-repository` artifact。将开发源解压到设备后，可通过 `sudo xbps-install -R /绝对路径/repository -Su` 测试。
 
 更新配置阶段生成同版本的 Image、DTB、initramfs 和模块，再切换 extlinux 配置。已有可用条目会保留在 U-Boot 菜单中。部署失败后可运行 `sudo xbps-reconfigure -f linux-sheng` 重试。改动内核或部署脚本时需递增 `scripts/sources` 中的版本或修订号。
