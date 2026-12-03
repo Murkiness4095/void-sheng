@@ -27,6 +27,8 @@ binds {
     Mod+Shift+Page_Up { move-column-to-workspace-up; }
     Mod+Shift+Page_Down { move-column-to-workspace-down; }
     Print { screenshot; }
+    // The tablet keyboard's screenshot key reports Print.
+    Ctrl+Print { screenshot; }
     Ctrl+F4 { screenshot; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
