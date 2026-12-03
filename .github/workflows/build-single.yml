@@ -1,0 +1,20 @@
+name: Build Void Sheng (single boot)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Image profile
+        type: choice
+        options: [tty, xfce]
+        default: tty
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      partlabel: userdata
+      profile: ${{ inputs.profile || 'tty' }}

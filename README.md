@@ -1,18 +1,21 @@
 # Void Sheng
 
-小米平板 6S Pro（sheng）的 Void Linux aarch64 glibc + U-Boot 移植。首版是 TTY 镜像，使用 runit 和 XBPS。
+小米平板 6S Pro（sheng）的 Void Linux aarch64 glibc + U-Boot 移植，使用 runit 和 XBPS，提供 TTY 和 Xfce 镜像。
 
 ## GitHub Actions
 
-`Build Void Sheng` 在 GitHub ARM64 runner 上编译内核、打包 XBPS 仓库，再生成 ext4 Android sparse rootfs 和对应分区布局的 U-Boot 镜像。手动运行时可选 `linux`（双系统）或 `userdata`（单系统）。下载 `void-sheng-<布局>-tty`，校验包内 `SHA256SUMS`。
+- [双系统](https://github.com/Murkiness4095/void-sheng/actions/workflows/build-dual.yml)使用专用 `linux` 分区。主分支 push 和 PR 自动构建 TTY，手动可以选 TTY 或 Xfce。
+- [单系统](https://github.com/Murkiness4095/void-sheng/actions/workflows/build-single.yml)使用 `userdata`，手动可以选 TTY 或 Xfce。
+
+两个入口都在 GitHub ARM64 runner 上生成 ext4 Android sparse rootfs 与匹配的 U-Boot。下载 `void-sheng-<分区>-<配置>`，校验包内 `SHA256SUMS`。
 
 首版尚待真机验收。双系统先核对 Android A 槽和专用 `linux` 分区，备份数据及启动槽。刷写步骤参考 [arch-sheng 安装说明](https://github.com/Murkiness4095/arch-sheng/blob/main/docs/install.md)，使用本次 CI 生成的对应布局产物。单系统镜像写入 `userdata` 会清除 Android 数据。
 
-TTY 用户名和初始密码均为 `sheng`，首次登录强制改密。镜像默认启用 NetworkManager，SSH 服务需改密后手动启用。
+用户名和初始密码均为 `sheng`，首次登录强制改密。镜像默认启用 NetworkManager，SSH 服务需改密后手动启用。Xfce 镜像通过 LightDM 启动 Xorg 和 Xfce，会话使用 elogind。如果图形登录界面无法处理首次改密，可用键盘切换到 TTY 登录改密。
 
 ## 更新
 
-主分支的 push 构建会把签名的 `linux-sheng` 和 `sheng-firmware` 发布到 [Void Sheng XBPS 仓库](https://murkiness4095.github.io/void-sheng/xbps/aarch64-repodata)，镜像预置仓库地址和公钥。用 `sudo xbps-install -Su` 同时更新 Void 官方软件和设备包。XBPS 公钥指纹为 `b6:0e:3b:d8:fa:8c:c2:23:24:a1:af:b8:97:32:23:14`。
+主分支的双系统 push 构建会把签名的 `linux-sheng` 和 `sheng-firmware` 发布到 [Void Sheng XBPS 仓库](https://murkiness4095.github.io/void-sheng/xbps/aarch64-repodata)。从主分支构建的所有布局和桌面镜像都预置仓库地址和公钥。用 `sudo xbps-install -Su` 同时更新 Void 官方软件和设备包。XBPS 公钥指纹为 `b6:0e:3b:d8:fa:8c:c2:23:24:a1:af:b8:97:32:23:14`。
 
 PR 和手动构建生成独立的开发镜像及未签名的 `xbps-repository` artifact。将开发源解压到设备后，可通过 `sudo xbps-install -R /绝对路径/repository -Su` 测试。
 
@@ -21,3 +24,5 @@ PR 和手动构建生成独立的开发镜像及未签名的 `xbps-repository` a
 ## CI 缓存
 
 U-Boot 按固定的上游提交和 GPT 布局缓存，命中后跳过 Nix 安装及编译。设备内核按源码、配置和构建脚本缓存，命中后直接用 Image、DTB 和模块打包。内核有变更时，ccache 会尝试复用同一 ARM64 runner 系列的编译结果，并在日志输出命中统计。Void 用户态每次都从官方软件源更新。
+
+单双系统和两种桌面配置共享内核及 ccache 键。普通分支可恢复本分支和默认分支缓存，PR 还可以恢复目标分支缓存。PR 写入的缓存属于该 PR 的合并引用，仅供同一个 PR 重跑读取。

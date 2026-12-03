@@ -1,27 +1,28 @@
-name: Build Void Sheng
+name: Build Void Sheng image (reusable)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
     inputs:
       partlabel:
-        description: Target GPT partition
-        type: choice
-        options: [linux, userdata]
-        default: linux
+        type: string
+        required: true
+      profile:
+        type: string
+        required: true
+    secrets:
+      SHENG_XBPS_SIGNING_KEY:
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.partlabel || 'linux' }}
+  group: build-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
   cancel-in-progress: false
 
 env:
-  PARTLABEL: ${{ inputs.partlabel || 'linux' }}
+  PARTLABEL: ${{ inputs.partlabel }}
+  PROFILE: ${{ inputs.profile }}
   UBOOT_REFERENCE: github:Murkiness4095/nixos-sheng/2be57fe7da35b0b98963cc5da233ad6765d5c134
 
 jobs:
@@ -57,6 +58,7 @@ jobs:
           if-no-files-found: error
 
   image:
+    needs: uboot
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
     env:
@@ -107,14 +109,24 @@ jobs:
         with:
           path: ${{ runner.temp }}/sheng-kernel
           key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: uboot
+          path: dist/images
       - name: Package XBPS repository and build Void rootfs
         env:
           SHENG_XBPS_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_XBPS_SIGNING_KEY || '' }}
-        run: sudo --preserve-env=SHENG_XBPS_SIGNING_KEY scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL"
+          SHENG_USE_REPOSITORY: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY \
+            scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL" "$PROFILE"
+      - name: Write image checksums
+        working-directory: dist/images
+        run: sha256sum -- ./*.img > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: rootfs
-          path: dist/rootfs-*.img
+          name: void-sheng-${{ inputs.partlabel }}-${{ inputs.profile }}
+          path: dist/images/
           if-no-files-found: error
           compression-level: 1
       - uses: actions/upload-artifact@v4
@@ -123,59 +135,3 @@ jobs:
           path: dist/repository/
           if-no-files-found: error
           compression-level: 1
-
-  bundle:
-    needs: [uboot, image]
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: uboot
-          path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: rootfs
-          path: dist
-      - name: Write image checksums
-        working-directory: dist
-        run: sha256sum -- ./*.img > SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: void-sheng-${{ inputs.partlabel || 'linux' }}-tty
-          path: dist/
-          if-no-files-found: error
-          compression-level: 1
-
-  publish-repository:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: bundle
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: xbps-repository
-          path: site/xbps
-      - name: Verify signed repository files
-        run: |
-          test -s site/xbps/aarch64-repodata
-          for package in site/xbps/*.xbps; do
-            test -s "$package.sig2"
-          done
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4
-        id: deploy
-      - name: Verify published index
-        env:
-          PAGES_URL: ${{ steps.deploy.outputs.page_url }}
-        run: |
-          curl --fail --silent --show-error --retry 6 --retry-all-errors \
-            --output "$RUNNER_TEMP/published-repodata" "${PAGES_URL%/}/xbps/aarch64-repodata"
-          cmp site/xbps/aarch64-repodata "$RUNNER_TEMP/published-repodata"

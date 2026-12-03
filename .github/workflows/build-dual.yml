@@ -1,0 +1,61 @@
+name: Build Void Sheng (dual boot)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Image profile
+        type: choice
+        options: [tty, xfce]
+        default: tty
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      partlabel: linux
+      profile: ${{ inputs.profile || 'tty' }}
+    secrets:
+      SHENG_XBPS_SIGNING_KEY: ${{ secrets.SHENG_XBPS_SIGNING_KEY }}
+
+  publish-repository:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    concurrency: sheng-xbps-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xbps-repository
+          path: site/xbps
+      - name: Verify signed repository files
+        run: |
+          test -s site/xbps/aarch64-repodata
+          for package in site/xbps/*.xbps; do
+            test -s "$package.sig2"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Verify published index
+        env:
+          PAGES_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-all-errors \
+            --output "$RUNNER_TEMP/published-repodata" "${PAGES_URL%/}/xbps/aarch64-repodata"
+          cmp site/xbps/aarch64-repodata "$RUNNER_TEMP/published-repodata"
