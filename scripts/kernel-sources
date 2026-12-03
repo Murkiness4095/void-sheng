@@ -3,4 +3,4 @@ kernel_sha=48586e7e332002676e91a6b42e18ac2f4742e3b3166688e992151f5ea34e63ff
 config_commit=a93aaa1eff77a2bf0552b8dafaa35c1e0880317f
 config_sha=cdb60fdfa86c8a16f0d146c961c8acf81be0a5d371e4c46c75526af055b92482
 kernel_version=7.3.6
-kernel_revision=2
+kernel_revision=3

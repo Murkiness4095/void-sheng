@@ -49,7 +49,11 @@ fi
 if [ ! -d "/boot/sheng/$release" ]; then
     test -s "/usr/lib/modules/$release/modules.dep"
     cp "$payload/Image" "$payload/sheng.dtb" "$staging/"
-    dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" "$staging/initramfs.img"
+    # These built-in or early-loaded drivers request firmware before switch-root.
+    firmware=/usr/lib/firmware/updates
+    dracut --force --no-hostonly --no-hostonly-cmdline \
+        --install "$firmware/nanosic/MCU_Upgrade.bin $firmware/qcom/a740_sqe.fw $firmware/qcom/sm8550/sheng/adsp.mbn $firmware/qcom/sm8550/sheng/adsp_dtb.mbn $firmware/qcom/sm8550/sheng/cdsp.mbn $firmware/qcom/sm8550/sheng/cdsp_dtb.mbn" \
+        --kver "$release" "$staging/initramfs.img"
     test -s "$staging/initramfs.img"
     chmod 755 "$staging"
     mv -T "$staging" "/boot/sheng/$release"

@@ -256,6 +256,8 @@ test -s "$root/usr/lib/modules/$release/modules.dep"
 grep -Fx 'DEFAULT current' "$root/boot/extlinux/extlinux.conf"
 grep -Fx "  LINUX ../sheng/$release/Image" "$root/boot/extlinux/extlinux.conf"
 grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"
+target lsinitrd "/boot/sheng/$release/initramfs.img" > "$work/initramfs-list"
+grep -F 'usr/lib/firmware/updates/nanosic/MCU_Upgrade.bin' "$work/initramfs-list"
 test -s "$root/boot/sheng-bootmenu.env"
 target xbps-query linux-sheng
 for mountpoint in run sys proc dev; do
