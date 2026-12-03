@@ -171,7 +171,7 @@ user = "_greeter"
 EOF
         target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
         if [[ $profile == niri ]]; then
-            target niri --config "/etc/skel/.config/niri/$config" validate
+            target niri validate --config "/etc/skel/.config/niri/$config"
         else
             target umbriel config validate -c "/etc/skel/.config/umbriel/$config"
         fi
