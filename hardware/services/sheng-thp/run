@@ -2,4 +2,6 @@
 exec 2>&1
 modprobe uinput || exit 1
 sv check sheng-sensorspd || exit 1
+while [ ! -e /proc/nvt_thp_stream ] || [ ! -e /proc/nvt_thp_stylus ]; do sleep 1; done
+install -d -m755 /run/xiaomi-sheng-thp
 exec /usr/libexec/xiaomi-sheng-thp/xiaomi-sheng-thp

@@ -52,7 +52,7 @@ target xbps-install -Syu
 target xbps-install -Sy gcc make meson ninja pkg-config autoconf automake libtool patch \
     python3-devel glib-devel libyaml-devel libqmi-devel libmbim-devel protobuf protobuf-c-devel \
     libgudev-devel eudev-libudev-devel polkit-devel libxml2 linux-headers \
-    libgusb-devel nss-devel pixman-devel libusb-devel patchelf qt6-base-devel qt6-svg-devel
+    libgusb-devel nss-devel pixman-devel libusb-devel patchelf xz qt6-base-devel qt6-svg-devel
 
 ucm=$root/build/sheng-audio/pkg/usr/share/alsa/ucm2
 install -Dm644 "$project/hardware/ucm/HiFi.conf" "$ucm/Xiaomi/sheng/HiFi.conf"
