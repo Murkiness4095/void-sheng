@@ -110,6 +110,10 @@ target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 install -d "$root/etc/xbps.d"
 printf 'virtualpkg=iio-sensor-proxy:sheng-sensor-proxy\n' > "$root/etc/xbps.d/30-sheng-sensors.conf"
+if [[ $profile == niri ]]; then
+    # Keep the unwrapped upstream session out of Noctalia's menu across XBPS upgrades.
+    printf 'noextract=/usr/share/wayland-sessions/niri.desktop\n' > "$root/etc/xbps.d/30-sheng-niri-session.conf"
+fi
 target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
     sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode qbootctl
 if [[ $profile != tty ]]; then
@@ -185,6 +189,7 @@ case "$profile" in
             config=config.toml
         else
             session=sheng-niri
+            install -d "$root/usr/share/wayland-sessions"
             cat > "$root/usr/share/wayland-sessions/sheng-niri.desktop" <<'EOF'
 [Desktop Entry]
 Name=Niri (Void Sheng)
@@ -204,6 +209,7 @@ user = "_greeter"
 EOF
         target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
         if [[ $profile == niri ]]; then
+            test ! -e "$root/usr/share/wayland-sessions/niri.desktop"
             target niri validate --config "/etc/skel/.config/niri/$config"
         else
             target umbriel config validate -c "/etc/skel/.config/umbriel/$config"
