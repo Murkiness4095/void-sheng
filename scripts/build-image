@@ -210,7 +210,7 @@ EOF
         fi
         ;;
 esac
-target useradd -m -G wheel -s /bin/bash "$username"
+target useradd -m -G wheel,network -s /bin/bash "$username"
 printf '%s:%s\n' "$username" "$password" | target chpasswd -c SHA512
 unset password
 awk -F: -v account="$username" '
