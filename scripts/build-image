@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+source "$project/scripts/sources"
+source "$project/scripts/download"
+payload=$(realpath "$1")
+output=$(realpath "$2")
+partlabel=$3
+case "$partlabel" in
+    linux|userdata) ;;
+    *) exit 1 ;;
+esac
+
+work=$(mktemp -d)
+root=$work/root
+cleanup() {
+    for mountpoint in run sys proc dev; do
+        if mountpoint -q "$root/$mountpoint"; then
+            umount -R "$root/$mountpoint" || return 1
+        fi
+    done
+    rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir -p "$root" "$output/repository"
+download "https://repo-default.voidlinux.org/live/current/$rootfs_file" "$work/rootfs.tar.xz" "$rootfs_sha"
+tar -xpf "$work/rootfs.tar.xz" -C "$root"
+install -d "$root"/{dev,proc,sys,run,tmp/sheng-build}
+for directory in dev proc sys; do
+    mount --rbind "/$directory" "$root/$directory"
+    mount --make-rslave "$root/$directory"
+done
+mount -t tmpfs tmpfs "$root/run"
+rm -f "$root/etc/resolv.conf"
+cp -L /etc/resolv.conf "$root/etc/resolv.conf"
+target() {
+    chroot "$root" "$@"
+}
+export XBPS_ARCH=aarch64
+target xbps-install -S -y -u xbps
+target xbps-install -S -y -u
+target xbps-install -S -y base-system dracut NetworkManager
+if target xbps-query base-container-full >/dev/null 2>&1; then
+    target xbps-remove -R -y base-container-full
+fi
+
+build=/tmp/sheng-build
+cp -a "$payload" "$root$build/kernel"
+download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_commit" "$work/firmware.tar.gz" "$firmware_sha"
+mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository"
+tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
+target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n sheng-firmware-20261113_1 -s "Device firmware for Xiaomi Pad 6S Pro" ../firmware'
+target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s "Device kernel for Xiaomi Pad 6S Pro" -D "dracut kmod util-linux sheng-firmware" ../kernel' sh "linux-sheng-${kernel_version}_${kernel_revision}"
+target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
+printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
+target xbps-install -y -R "$build/repository" linux-sheng
+cp "$root$build/repository/"* "$output/repository/"
+rm -rf "$root$build"
+
+printf 'void-sheng\n' > "$root/etc/hostname"
+printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
+target useradd -m -G wheel -s /bin/bash sheng
+printf 'sheng:sheng\n' | target chpasswd
+target chage -d 0 sheng
+target passwd -l root
+install -d -m755 "$root/etc/sudoers.d"
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
+chmod 440 "$root/etc/sudoers.d/sheng"
+for service in dbus NetworkManager; do
+    test -d "$root/etc/sv/$service"
+    ln -sfn "/etc/sv/$service" "$root/etc/runit/runsvdir/default/$service"
+done
+target xbps-remove -O
+rm -f "$root/etc/resolv.conf"
+touch "$root/etc/resolv.conf"
+
+release="$kernel_version-sheng.$kernel_revision"
+for file in Image sheng.dtb initramfs.img; do
+    test -s "$root/boot/sheng/$release/$file"
+done
+test -s "$root/usr/lib/modules/$release/modules.dep"
+grep -Fx "DEFAULT $release" "$root/boot/extlinux/extlinux.conf"
+target xbps-query linux-sheng
+for mountpoint in run sys proc dev; do
+    umount -R "$root/$mountpoint"
+done
+
+raw="$work/rootfs.ext4"
+size=$(du -s -B1 "$root" | cut -f1)
+truncate -s "$((size + 384 * 1024 * 1024))" "$raw"
+mkfs.ext4 -q -F -L void-sheng -m 0 -d "$root" "$raw"
+e2fsck -fn "$raw"
+img2simg "$raw" "$output/rootfs-$partlabel.img"

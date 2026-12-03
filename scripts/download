@@ -1,0 +1,5 @@
+download() {
+    local url=$1 file=$2 hash=$3
+    curl -fL --retry 3 -o "$file" "$url"
+    printf '%s  %s\n' "$hash" "$file" | sha256sum -c -
+}

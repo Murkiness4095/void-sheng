@@ -1,0 +1,94 @@
+name: Build Void Sheng
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      partlabel:
+        description: Target GPT partition
+        type: choice
+        options: [linux, userdata]
+        default: linux
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.partlabel || 'linux' }}
+  cancel-in-progress: true
+
+env:
+  PARTLABEL: ${{ inputs.partlabel || 'linux' }}
+  UBOOT_REFERENCE: github:Murkiness4095/nixos-sheng/2be57fe7da35b0b98963cc5da233ad6765d5c134
+
+jobs:
+  uboot:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    steps:
+      - uses: cachix/install-nix-action@v31
+      - name: Build U-Boot
+        run: |
+          case "$PARTLABEL" in
+            linux) package=u-boot-dual ;;
+            userdata) package=u-boot ;;
+          esac
+          nix build "${UBOOT_REFERENCE}#$package"
+          mkdir -p dist
+          cp result/boot.img "dist/uboot-$PARTLABEL.img"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uboot
+          path: dist/*.img
+          if-no-files-found: error
+
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gettext kmod libelf-dev libssl-dev dwarves liblz4-tool zstd android-sdk-libsparse-utils
+      - name: Build device kernel
+        run: scripts/build-kernel "$RUNNER_TEMP/sheng-kernel"
+      - name: Package XBPS repository and build Void rootfs
+        run: sudo scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootfs
+          path: dist/rootfs-*.img
+          if-no-files-found: error
+          compression-level: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xbps-repository
+          path: dist/repository/
+          if-no-files-found: error
+          compression-level: 1
+
+  bundle:
+    needs: [uboot, image]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: uboot
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: rootfs
+          path: dist
+      - name: Write image checksums
+        working-directory: dist
+        run: sha256sum -- ./*.img > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: void-sheng-${{ inputs.partlabel || 'linux' }}-tty
+          path: dist/
+          if-no-files-found: error
+          compression-level: 1

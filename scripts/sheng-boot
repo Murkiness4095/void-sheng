@@ -1,0 +1,57 @@
+#!/bin/sh
+set -eu
+
+payload=/usr/lib/sheng-kernel
+release=$(cat "$payload/release")
+case "$release" in
+    ''|*[!0-9a-zA-Z._-]*) exit 1 ;;
+esac
+
+partlabel=$(cat /etc/sheng-root-partlabel)
+case "$partlabel" in
+    linux|userdata) ;;
+    *) exit 1 ;;
+esac
+
+mkdir -p /run/lock /boot/sheng /boot/extlinux /usr/lib/modules
+exec 9>/run/lock/sheng-boot
+flock 9
+config=/boot/extlinux/extlinux.conf
+staging=$(mktemp -d /boot/sheng/.install.XXXXXX)
+config_temp=
+trap 'rm -rf "$staging"; if [ -n "$config_temp" ]; then rm -f "$config_temp"; fi' EXIT
+config_temp=$(mktemp /boot/extlinux/.extlinux.XXXXXX)
+
+entry() {
+    printf 'LABEL %s\n  MENU LABEL Linux %s\n' "$1" "$1"
+    printf '  LINUX ../sheng/%s/Image\n  FDT ../sheng/%s/sheng.dtb\n  INITRD ../sheng/%s/initramfs.img\n' "$1" "$1" "$1"
+    printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0\n' "$partlabel"
+}
+
+if [ ! -d "/boot/sheng/$release" ]; then
+    cp -a "$payload/modules/." "/usr/lib/modules/$release"
+    depmod "$release"
+    cp "$payload/Image" "$payload/sheng.dtb" "$staging/"
+    dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" "$staging/initramfs.img"
+    mv -T "$staging" "/boot/sheng/$release"
+fi
+
+fallback=$(uname -r)
+if [ "$fallback" = "$release" ] || [ ! -s "/boot/sheng/$fallback/initramfs.img" ]; then
+    fallback=
+    if [ -f "$config" ]; then
+        fallback=$(awk -v current="$release" '$1 == "LABEL" && $2 != current {print $2; exit}' "$config")
+    fi
+fi
+
+{
+    printf 'DEFAULT %s\nTIMEOUT 50\nMENU TITLE Void Linux on Xiaomi Pad 6S Pro\n' "$release"
+    entry "$release"
+    if [ -n "$fallback" ] && [ -s "/boot/sheng/$fallback/initramfs.img" ]; then
+        entry "$fallback"
+    fi
+} > "$config_temp"
+chmod 644 "$config_temp"
+sync -f /boot
+mv -f "$config_temp" "$config"
+sync -f /boot

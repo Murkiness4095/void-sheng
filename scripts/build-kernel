@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+source "$project/scripts/sources"
+source "$project/scripts/download"
+payload=$(realpath "$1")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+download "https://codeload.github.com/ianchb/sm8550-mainline/tar.gz/$kernel_commit" kernel.tar.gz "$kernel_sha"
+download "https://raw.githubusercontent.com/ianchb/debian-sheng/$config_commit/sm8550.config" kernel.config "$config_sha"
+tar -xf kernel.tar.gz
+cd "sm8550-mainline-$kernel_commit"
+cp ../kernel.config .config
+scripts/config --set-str LOCALVERSION "-sheng.$kernel_revision" --disable LOCALVERSION_AUTO \
+    --enable GPIO_SHARED_PROXY --enable TYPEC_MUX_PS5169 \
+    --enable FW_LOADER_COMPRESS --enable FW_LOADER_COMPRESS_ZSTD \
+    --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
+make ARCH=arm64 LOCALVERSION= olddefconfig
+for option in GPIO_SHARED_PROXY TYPEC_MUX_PS5169 SCSI_UFS_QCOM EXT4_FS BLK_DEV_INITRD RD_ZSTD; do
+    grep -qx "CONFIG_$option=y" .config
+done
+make -j"$(nproc)" ARCH=arm64 LOCALVERSION= Image modules qcom/sm8550-xiaomi-sheng.dtb
+release=$(make -s ARCH=arm64 LOCALVERSION= kernelrelease)
+[[ $release == "$kernel_version-sheng.$kernel_revision" ]]
+install -Dm644 arch/arm64/boot/Image "$payload/usr/lib/sheng-kernel/Image"
+install -Dm644 arch/arm64/boot/dts/qcom/sm8550-xiaomi-sheng.dtb "$payload/usr/lib/sheng-kernel/sheng.dtb"
+printf '%s\n' "$release" > "$payload/usr/lib/sheng-kernel/release"
+make ARCH=arm64 LOCALVERSION= INSTALL_MOD_PATH="$work/modules" INSTALL_MOD_STRIP=1 DEPMOD=true modules_install
+rm -f "$work/modules/lib/modules/$release"/{build,source}
+cp -a "$work/modules/lib/modules/$release" "$payload/usr/lib/sheng-kernel/modules"
+install -Dm755 "$project/scripts/sheng-boot" "$payload/usr/bin/sheng-boot"
+install -m755 "$project/scripts/kernel-install" "$payload/INSTALL"
