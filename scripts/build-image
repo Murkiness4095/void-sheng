@@ -147,14 +147,26 @@ case "$profile" in
         ;;
     niri|umbriel)
         config=config.kdl
-        if [[ $profile == umbriel ]]; then config=config.toml; fi
+        session=$profile
+        if [[ $profile == umbriel ]]; then
+            config=config.toml
+        else
+            session=sheng-niri
+            cat > "$root/usr/share/wayland-sessions/sheng-niri.desktop" <<'EOF'
+[Desktop Entry]
+Name=Niri (Void Sheng)
+Exec=dbus-run-session -- niri --session
+Type=Application
+DesktopNames=niri
+EOF
+        fi
         install -Dm644 "$project/profiles/$profile/$config" "$skel/$profile/$config"
         cat > "$root/etc/greetd/config.toml" <<EOF
 [terminal]
 vt = 7
 
 [default_session]
-command = "/usr/bin/noctalia-greeter-session -- --session $profile"
+command = "/usr/bin/noctalia-greeter-session -- --session $session"
 user = "_greeter"
 EOF
         target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
