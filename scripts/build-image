@@ -83,7 +83,8 @@ export XBPS_ARCH=aarch64
 target xbps-install -S -y -u xbps
 target xbps-install -S -y -u
 target xbps-install -S -y base-system dracut NetworkManager \
-    fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool fcitx5-gtk fcitx5-qt \
+    fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool \
+    fcitx5-gtk+3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6 \
     noto-fonts-ttf noto-fonts-cjk "${desktop_packages[@]}"
 if target xbps-query base-container-full >/dev/null 2>&1; then
     target xbps-remove -R -y base-container-full
