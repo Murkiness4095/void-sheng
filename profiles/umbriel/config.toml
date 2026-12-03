@@ -1,5 +1,5 @@
 [general]
-autostart = ["noctalia", "fcitx5 -d"]
+autostart = ["noctalia", "fcitx5 -d", "pipewire", "sheng-rotate umbriel", "/usr/libexec/sheng-desktop-hardware"]
 
 [keybinds]
 "Mod+Space" = "spawn noctalia msg panel-toggle launcher"

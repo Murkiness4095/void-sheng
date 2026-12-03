@@ -1,0 +1,3 @@
+ACTION=="add", SUBSYSTEM=="typec", KERNEL=="port*-partner", RUN+="/usr/bin/touch /run/sheng-mipps-request"
+ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="qcom-battmgr-usb", ENV{POWER_SUPPLY_ONLINE}=="1", RUN+="/usr/libexec/xiaomi-mipps-auth --usb-online-trigger"
+ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="qcom-battmgr-usb", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="/usr/libexec/xiaomi-mipps-auth --clear-notification"

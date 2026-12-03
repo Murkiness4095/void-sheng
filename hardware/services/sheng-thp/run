@@ -1,0 +1,5 @@
+#!/bin/sh
+exec 2>&1
+modprobe uinput || exit 1
+sv check sheng-sensorspd || exit 1
+exec /usr/libexec/xiaomi-sheng-thp/xiaomi-sheng-thp

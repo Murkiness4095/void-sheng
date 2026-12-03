@@ -27,7 +27,8 @@ case "$partlabel" in
     linux|userdata) ;;
     *) exit 1 ;;
 esac
-services=(dbus NetworkManager)
+services=(dbus NetworkManager bluetoothd sheng-sensorspd sheng-sensor-proxy sheng-thp
+    sheng-qtee sheng-devauth sheng-keyboard sheng-mipps)
 desktop_packages=()
 case "$profile" in
     tty) ;;
@@ -40,18 +41,18 @@ case "$profile" in
         services+=(elogind gdm)
         ;;
     niri|umbriel)
-        desktop_packages=(greetd fuzzel kitty xdg-desktop-portal-gnome)
+        desktop_packages=(greetd fuzzel kitty xdg-desktop-portal-gnome python3-dbus python3-gobject)
         if [[ $profile == niri ]]; then
             desktop_packages+=(niri xwayland-satellite)
         else
-            desktop_packages+=(xorg-server-xwayland)
+            desktop_packages+=(xorg-server-xwayland wlr-randr)
         fi
         services+=(elogind greetd)
         ;;
     *) printf 'Unknown image profile: %s\n' "$profile" >&2; exit 1 ;;
 esac
 if [[ $profile != tty ]]; then
-    desktop_packages+=(mesa-dri pipewire wireplumber xdg-desktop-portal-gtk)
+    desktop_packages+=(mesa-dri pipewire wireplumber alsa-pipewire xdg-desktop-portal-gtk)
 fi
 
 work=$(mktemp -d)
@@ -82,7 +83,7 @@ target() {
 export XBPS_ARCH=aarch64
 target xbps-install -S -y -u xbps
 target xbps-install -S -y -u
-target xbps-install -S -y base-system dracut NetworkManager \
+target xbps-install -S -y base-system dracut NetworkManager bluez alsa-utils \
     fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool \
     fcitx5-gtk+3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6 \
     noto-fonts-ttf noto-fonts-cjk "${desktop_packages[@]}"
@@ -98,6 +99,7 @@ download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_com
 mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository"
 tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
 chown -hR root:root "$root$build/kernel" "$root$build/firmware"
+cp "${SHENG_DEVICE_REPO:?Missing device XBPS packages}/"*.xbps "$root$build/repository/"
 if [[ -n ${SHENG_DESKTOP_REPO:-} ]]; then
     cp "$SHENG_DESKTOP_REPO/"*.xbps "$root$build/repository/"
 fi
@@ -106,7 +108,11 @@ target sh -ec 'cd /tmp/sheng-build/repository; xbps-create -A aarch64 -n "$1" -s
     sh "linux-sheng-${kernel_version}_${kernel_revision}" 'dracut>=0 kmod>=0 util-linux>=0 sheng-firmware>=0'
 target sh -ec 'cd /tmp/sheng-build/repository; xbps-rindex -a ./*.xbps'
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
-target xbps-install -y -R "$build/repository" linux-sheng
+target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
+    sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode
+if [[ $profile != tty ]]; then
+    target xbps-install -y -R "$build/repository" xiaomi-pen-status
+fi
 case "$profile" in
     niri|umbriel)
         compositor=()
@@ -136,6 +142,29 @@ rm -rf "$root$build"
 printf 'void-sheng\n' > "$root/etc/hostname"
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
 skel=$root/etc/skel/.config
+if [[ $profile != tty ]]; then
+    install -d "$root/etc/pipewire/pipewire.conf.d" "$root/etc/alsa/conf.d"
+    install -Dm755 "$project/hardware/sheng-desktop-hardware" "$root/usr/libexec/sheng-desktop-hardware"
+    for conf in wireplumber/10-wireplumber.conf pipewire/20-pipewire-pulse.conf; do
+        test -f "$root/usr/share/examples/$conf"
+        ln -s "/usr/share/examples/$conf" "$root/etc/pipewire/pipewire.conf.d/${conf##*/}"
+    done
+    for conf in 50-pipewire.conf 99-pipewire-default.conf; do
+        test -f "$root/usr/share/alsa/alsa.conf.d/$conf"
+        ln -s "/usr/share/alsa/alsa.conf.d/$conf" "$root/etc/alsa/conf.d/$conf"
+    done
+    case "$profile" in
+        kde|gnome)
+            test -f "$root/usr/share/applications/pipewire.desktop"
+            install -d "$root/etc/xdg/autostart"
+            ln -s /usr/share/applications/pipewire.desktop "$root/etc/xdg/autostart/pipewire.desktop"
+            install -m644 "$project/hardware/pa-login.desktop" "$root/etc/xdg/autostart/sheng-hardware.desktop"
+            ;;
+        niri|umbriel)
+            install -Dm755 "$project/hardware/sheng-rotate" "$root/usr/bin/sheng-rotate"
+            ;;
+    esac
+fi
 install -Dm644 "$project/profiles/common/fcitx5-profile" "$skel/fcitx5/profile"
 printf '\nXMODIFIERS=@im=fcitx\nQT_IM_MODULES=wayland;fcitx\n' >> "$root/etc/environment"
 case "$profile" in
@@ -191,7 +220,18 @@ for service in "${services[@]}"; do
     ln -sfn "/etc/sv/$service" "$root/etc/runit/runsvdir/default/$service"
 done
 install -Dm755 "$project/scripts/sheng-grow-root" "$root/usr/libexec/sheng-grow-root"
-printf '\n/usr/libexec/sheng-grow-root\n' >> "$root/etc/rc.local"
+install -Dm755 "$project/hardware/sheng-wlan" "$root/usr/libexec/sheng-wlan"
+install -d "$root/etc/modprobe.d" "$root/usr/lib/firmware/ath12k/WCN7850/hw2.0"
+printf 'blacklist ath12k_wifi7\n' > "$root/etc/modprobe.d/sheng-wlan.conf"
+ln -sfn /mnt/sheng-persist/kiwi_v2/wlan_mac.bin "$root/usr/lib/firmware/ath12k/WCN7850/hw2.0/wlan_mac.bin"
+cat >> "$root/etc/rc.local" <<'EOF'
+
+case " $(cat /proc/cmdline) " in
+    *" androidboot.mode=charger "*) /usr/libexec/xiaomi-charger-mode ;;
+esac
+/usr/libexec/sheng-wlan
+/usr/libexec/sheng-grow-root
+EOF
 cc -static -O2 -Wall -Wextra -o "$work/sheng-restart2" "$project/scripts/sheng-restart2.c"
 install -Dm755 "$work/sheng-restart2" "$root/usr/libexec/sheng-restart2"
 install -Dm755 "$project/scripts/sheng-reboot" "$root/usr/local/bin/reboot"

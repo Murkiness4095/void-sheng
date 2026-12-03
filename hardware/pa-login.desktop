@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Xiaomi hardware session helpers
+Exec=/usr/libexec/sheng-desktop-hardware
+NoDisplay=true

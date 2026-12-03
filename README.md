@@ -10,6 +10,7 @@
 | --- | --- |
 | 选镜像、刷机或切换 Android | [安装指南](docs/install.md) |
 | 选桌面、查快捷键或设置输入法 | [桌面配置](docs/desktop.md) |
+| 查设备功能和真机验收项 | [Sheng 设备功能](docs/hardware.md) |
 | 滚动更新、回退或修复内核 | [滚动更新与内核回退](docs/updates.md) |
 | 自定义账号密码、查看 CI 与缓存 | [构建与发布](docs/build.md) |
 

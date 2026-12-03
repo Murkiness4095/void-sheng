@@ -1,0 +1,4 @@
+#!/bin/sh
+export LD_LIBRARY_PATH=/usr/lib/xiaomi-sheng-fingerprint
+export FPC1553_TA_PATH=/usr/lib/firmware/updates/fpcsheng.elf
+exec /usr/libexec/fprintd "$@"

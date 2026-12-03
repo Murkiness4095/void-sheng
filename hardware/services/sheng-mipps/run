@@ -1,0 +1,13 @@
+#!/bin/sh
+exec 2>&1
+previous=
+while :; do
+    request=$(stat -c '%y' /run/sheng-mipps-request 2>/dev/null || :)
+    online=$(cat /sys/class/power_supply/qcom-battmgr-usb/online 2>/dev/null || :)
+    current="$online:$request"
+    if [ "$online" = 1 ] && [ "$current" != "$previous" ]; then
+        flock -n -E 0 /run/xiaomi-mipps-auth.lock /usr/libexec/xiaomi-mipps-auth --timeout 4 || :
+    fi
+    previous=$current
+    sleep 1
+done

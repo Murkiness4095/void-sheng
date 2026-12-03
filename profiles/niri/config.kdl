@@ -1,5 +1,8 @@
 spawn-at-startup "noctalia"
 spawn-at-startup "fcitx5" "-d"
+spawn-at-startup "pipewire"
+spawn-at-startup "/usr/libexec/sheng-desktop-hardware"
+spawn-at-startup "sheng-rotate" "niri"
 
 binds {
     Mod+Space { spawn "noctalia" "msg" "panel-toggle" "launcher"; }

@@ -122,6 +122,19 @@ jobs:
           name: uboot
           path: dist/images
       - uses: actions/cache/restore@v4
+        id: device-cache
+        with:
+          path: ${{ runner.temp }}/sheng-device-repo
+          key: sheng-device-v1-${{ runner.arch }}-${{ hashFiles('hardware/**', 'scripts/build-device-packages', 'scripts/image-sources') }}
+      - name: Build Sheng hardware packages
+        if: steps.device-cache.outputs.cache-hit != 'true'
+        run: sudo scripts/build-device-packages "$RUNNER_TEMP/sheng-device-repo"
+      - uses: actions/cache/save@v4
+        if: steps.device-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/sheng-device-repo
+          key: ${{ steps.device-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
         id: desktop-cache
         if: github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel'
         with:
@@ -142,6 +155,7 @@ jobs:
           SHENG_USE_CUSTOM_PASSWORD: ${{ inputs.use_custom_password }}
           SHENG_IMAGE_PASSWORD: ${{ inputs.use_custom_password && secrets.SHENG_IMAGE_PASSWORD || '' }}
           SHENG_DESKTOP_REPO: ${{ (github.event_name == 'push' || inputs.profile == 'niri' || inputs.profile == 'umbriel') && format('{0}/sheng-desktop-repo', runner.temp) || '' }}
+          SHENG_DEVICE_REPO: ${{ runner.temp }}/sheng-device-repo
           SHENG_USE_REPOSITORY: ${{ github.ref == 'refs/heads/main' }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$SHENG_USE_CUSTOM_PASSWORD" != true ]]; then
@@ -156,7 +170,7 @@ jobs:
           ' "$GITHUB_EVENT_PATH")
             export SHENG_IMAGE_PASSWORD
           fi
-          sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY,SHENG_USERNAME,SHENG_USE_CUSTOM_PASSWORD,SHENG_IMAGE_PASSWORD,SHENG_DESKTOP_REPO \
+          sudo --preserve-env=SHENG_XBPS_SIGNING_KEY,SHENG_USE_REPOSITORY,SHENG_USERNAME,SHENG_USE_CUSTOM_PASSWORD,SHENG_IMAGE_PASSWORD,SHENG_DESKTOP_REPO,SHENG_DEVICE_REPO \
             scripts/build-image "$RUNNER_TEMP/sheng-kernel" "$PWD/dist" "$PARTLABEL" "$PROFILE"
       - name: Write image checksums
         working-directory: dist/images

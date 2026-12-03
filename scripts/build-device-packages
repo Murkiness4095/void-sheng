@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+source "$project/scripts/image-sources"
+source "$project/scripts/download"
+output=$(realpath "$1")
+work=$(mktemp -d)
+root=$work/root
+cleanup() {
+    for fs in proc dev; do
+        if mountpoint -q "$root/$fs"; then umount -R "$root/$fs" || return 1; fi
+    done
+    rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir -p "$root" "$output"
+download "https://repo-default.voidlinux.org/live/current/$rootfs_file" "$work/rootfs.tar.xz" "$rootfs_sha"
+tar -xpf "$work/rootfs.tar.xz" -C "$root"
+install -d "$root"/{dev,proc,build,packages}
+mount --rbind /dev "$root/dev"
+mount --make-rslave "$root/dev"
+mount -t proc proc "$root/proc"
+rm -f "$root/etc/resolv.conf"
+cp -L /etc/resolv.conf "$root/etc/resolv.conf"
+target() { chroot "$root" "$@"; }
+in_source() {
+    local source_dir=$1
+    shift
+    target sh -ec 'cd "$1"; shift; exec "$@"' sh "/build/$source_dir" "$@"
+}
+unpack() {
+    local name=$1 url=$2 hash=$3
+    download "$url" "$work/$name.tar.gz" "$hash"
+    mkdir -p "$root/build/$name"
+    tar -xf "$work/$name.tar.gz" -C "$root/build/$name" --strip-components=1
+}
+package() {
+    local name=$1 version=$2 description=$3
+    shift 3
+    local dependencies
+    printf -v dependencies '%s>=0 ' "$@"
+    target sh -ec 'cd /packages; xbps-create -A aarch64 -n "$1" -s "$2" -D "$3" "$4"' \
+        sh "$name-$version" "$description" "${dependencies% }" "/build/$name/pkg"
+}
+service() {
+    local name=$1 stage=$2
+    install -Dm755 "$project/hardware/services/$name/run" "$stage/etc/sv/$name/run"
+}
+
+target xbps-install -Syu xbps
+target xbps-install -Syu
+target xbps-install -Sy gcc make meson ninja pkg-config autoconf automake libtool patch \
+    glib-devel libyaml-devel libqmi-devel libmbim-devel protobuf protobuf-c-devel \
+    libgudev-devel eudev-libudev-devel polkit-devel libxml2 linux-headers \
+    libgusb-devel nss-devel pixman-devel libusb-devel patchelf qt6-base-devel qt6-svg-devel
+
+ucm=$root/build/sheng-audio/pkg/usr/share/alsa/ucm2
+install -Dm644 "$project/hardware/ucm/HiFi.conf" "$ucm/Xiaomi/sheng/HiFi.conf"
+install -Dm644 "$project/hardware/ucm/Xiaomi-Pad6SPro.conf" "$ucm/Xiaomi/sheng/Xiaomi-Pad6SPro.conf"
+mkdir -p "$ucm/conf.d/sm8550"
+ln -s ../../Xiaomi/sheng/Xiaomi-Pad6SPro.conf "$ucm/conf.d/sm8550/Xiaomi-Pad6SPro.conf"
+ln -s Xiaomi-Pad6SPro.conf "$ucm/conf.d/sm8550/xiaomi-XiaomiPad6SPro12.4.conf"
+package sheng-audio 1.0_1 'ALSA UCM routing for Xiaomi Pad 6S Pro' alsa-ucm-conf
+
+unpack fastrpc https://codeload.github.com/qualcomm/fastrpc/tar.gz/refs/tags/v1.0.2 \
+    0d188e2006b6f652734c1b2a1f60165dc964df67ec0f9ff81b9c451fc22cc8ca
+in_source fastrpc autoreconf -fi
+in_source fastrpc ./configure --prefix=/usr --with-config-base-dir=/var/lib/sheng-sensors
+in_source fastrpc make -j "$(nproc)"
+
+unpack registry https://codeload.github.com/alghiffaryfa19/sheng-sensors-file/tar.gz/199754bb37ae6d4706bd8d4b23e9e6fec2d959cc \
+    e13ecfd87e50cee322517018dfe6e03b53a63790d8a9a40d450044400f9ebd55
+stage=$root/build/sheng-sensors/pkg
+fastrpc=$root/build/fastrpc/src
+install -Dm755 "$fastrpc/adsprpcd" "$stage/usr/lib/sheng-sensors/adsprpcd"
+for library in libadsp_default_listener libadsprpc; do
+    install -Dm755 "$fastrpc"/.libs/"$library".so.1.* "$stage/usr/lib/sheng-sensors/$library.so.1"
+done
+install -d "$stage/usr/share/sheng/sensors"
+cp -r "$root/build/registry/usr/share/qcom/." "$stage/usr/share/sheng/sensors/"
+sed -i 's|/usr/share/qcom|/var/lib/sheng-sensors|g' \
+    "$stage/usr/share/sheng/sensors/sm8550/Xiaomi/sheng/vendor/etc/sensors/sns_reg_config"
+install -Dm644 "$project/hardware/udev/81-sheng-ssc-sensors.rules" "$stage/usr/lib/udev/rules.d/81-sheng-ssc-sensors.rules"
+service sheng-sensorspd "$stage"
+package sheng-sensors 1.0.2_1 'Sheng FastRPC and Qualcomm sensor registry' glibc libyaml
+
+unpack libssc https://raw.githubusercontent.com/Murkiness4095/Guix-sheng/e692c345d8c7deb7e13612e6deda04fcb68f6f2c/packages/firmware/libssc-033e2a3.tar.gz \
+    80eb911009fccea52ab0ea0dcc78572a00757abd840e8dc81e9b72cd230526b8
+patch -d "$root/build/libssc" -p1 < "$project/hardware/patches/wait-for-qmi-service.patch"
+in_source libssc meson setup build --prefix=/usr --libdir=lib --buildtype=release
+in_source libssc meson compile -C build
+in_source libssc meson install -C build --no-rebuild --destdir /build/libssc/pkg
+cp -a "$root/build/libssc/pkg/usr/." "$root/usr/"
+package libssc 0.4.4_1 'Qualcomm Sensor Core client library' glibc glib protobuf-c libqmi
+
+unpack sheng-sensor-proxy https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/-/archive/3.9/iio-sensor-proxy-3.9.tar.gz \
+    af5edd307dcfa52dc3a242d13b7cc756e90a71640caf332efbad960e21649ae4
+stage=$root/build/sheng-sensor-proxy/pkg
+patch -d "$root/build/sheng-sensor-proxy" -p1 < "$project/hardware/patches/0104-sheng-discovery-3.9.patch"
+in_source sheng-sensor-proxy meson setup build --prefix=/usr --libexecdir=libexec --buildtype=release \
+    -Dgeoclue-user=_geoclue2 -Dssc-support=enabled \
+    -Dsystemdsystemunitdir=/usr/lib/systemd/system -Dudevrulesdir=/usr/lib/udev/rules.d
+in_source sheng-sensor-proxy meson compile -C build
+in_source sheng-sensor-proxy meson install -C build --no-rebuild --destdir /build/sheng-sensor-proxy/pkg
+rm -rf "$stage/usr/lib/systemd"
+service sheng-sensor-proxy "$stage"
+package sheng-sensor-proxy 3.9_1 'IIO Sensor Proxy with Qualcomm SSC support' \
+    glibc glib dbus libgudev polkit libssc sheng-sensors
+
+unpack xiaomi-sheng-thp https://codeload.github.com/ianchb/xiaomi-sheng-thp/tar.gz/34046210932d654a4c0df0121ecc31c008f8148c \
+    be1e1ba65096b0ebfec780e8ad3b7c06c54a6ab79474d201fdedf059f1b8b345
+in_source xiaomi-sheng-thp make -j "$(nproc)"
+in_source xiaomi-sheng-thp make install DESTDIR=/build/xiaomi-sheng-thp/pkg PREFIX=/usr
+stage=$root/build/xiaomi-sheng-thp/pkg
+rm -rf "$stage/usr/lib/systemd"
+service sheng-thp "$stage"
+package xiaomi-sheng-thp 0.3.9_1 'Sheng touch and pen input processor' glibc glib libstdc++ libssc sheng-sensors
+
+unpack sheng-keyboard https://codeload.github.com/ianchb/xiaomi-sheng-keyboard-helper/tar.gz/3bb9aada8814e81a5c22de5d1e5dd70f4b99183e \
+    87c7310688ea7dbe97db79ae671832987e92ec0d4862579c179e59a62153c508
+in_source sheng-keyboard make -j "$(nproc)"
+in_source sheng-keyboard make install DESTDIR=/build/sheng-keyboard/pkg
+stage=$root/build/sheng-keyboard/pkg
+rm -rf "$stage/usr/lib/systemd"
+service sheng-keyboard "$stage"
+package sheng-keyboard 0.2.0_1 'Sheng keyboard fold angle and microphone indicator' glibc glib libssc sheng-sensors
+
+unpack sheng-devauth https://codeload.github.com/ianchb/sheng_devauth/tar.gz/bac03b5bcfefa1467ebad490edd910a6cef8a207 \
+    bc48c5263c607ddf798cbc21a2aecde8e72bbbab3843aa662e99668d8722bfb4
+sed -i 's|/usr/lib/firmware/qcom/sm8550/sheng|/usr/lib/firmware/updates/qcom/sm8550/sheng|g' \
+    "$root/build/sheng-devauth/main.c"
+in_source sheng-devauth make -j "$(nproc)"
+stage=$root/build/sheng-devauth/pkg
+install -Dm755 "$root/build/sheng-devauth/xiaomi_devauth" "$stage/usr/bin/xiaomi_devauth"
+install -Dm644 "$root/build/sheng-devauth/libs/LICENSE" "$stage/usr/share/licenses/sheng-devauth/LICENSE"
+service sheng-devauth "$stage"
+package sheng-devauth 1.0_1 'Sheng keyboard authentication' glibc sheng-fingerprint
+
+unpack sheng-fingerprint https://codeload.github.com/ianchb/xiaomi-sheng-fingerprint/tar.gz/76e7301163b0e708f609c9864b3e5833e9f57402 \
+    8bd34b74f7543cef648593e303a477638bd8315f5c9fc7dc90c684e646ae9278
+download https://deb.debian.org/debian/pool/main/libf/libfprint/libfprint_1.94.10.orig.tar.xz \
+    "$root/build/libfprint.tar.xz" ff582708be7844982ba76db5736aecde4ab281385fbb55b99af5f74bb1484b52
+in_source sheng-fingerprint sha256sum -c prebuilt/aarch64/SHA256SUMS
+in_source sheng-fingerprint sh scripts/build-backend.sh /build/fpc-backend
+in_source sheng-fingerprint env LIBFPRINT_TARBALL=/build/libfprint.tar.xz LD_LIBRARY_PATH=/build/fpc-backend \
+    sh scripts/build-libfprint.sh /build/fpc-backend /build/fpc-libfprint
+stage=$root/build/sheng-fingerprint/pkg
+prebuilt=$root/build/sheng-fingerprint/prebuilt/aarch64
+fpdir=$stage/usr/lib/xiaomi-sheng-fingerprint
+install -Dm755 "$root/build/fpc-libfprint/libfprint-2.so.2.0.0" "$fpdir/libfprint-2.so.2.0.0"
+install -m755 "$root/build/fpc-backend/libfpc1553-qtee.so" "$fpdir/"
+ln -s libfprint-2.so.2.0.0 "$fpdir/libfprint-2.so.2"
+install -Dm755 "$prebuilt/qteesupplicant" "$stage/usr/libexec/qteesupplicant"
+install -Dm755 "$prebuilt/sfs_config" "$stage/usr/libexec/fpc-sfs-config"
+for listener in "$prebuilt"/qtee-listeners/*.so.1.0.0; do
+    filename=${listener##*/}
+    install -Dm644 "$listener" "$stage/usr/lib/qtee-listeners/$filename"
+    ln -s "$filename" "$stage/usr/lib/qtee-listeners/${filename%.0.0}"
+done
+install -Dm755 "$project/hardware/sheng-fprintd" "$stage/usr/libexec/sheng-fprintd"
+install -Dm644 /dev/stdin "$stage/usr/local/share/dbus-1/system-services/net.reactivated.Fprint.service" <<'DBUS'
+[D-BUS Service]
+Name=net.reactivated.Fprint
+Exec=/usr/libexec/sheng-fprintd
+User=root
+DBUS
+service sheng-qtee "$stage"
+package sheng-fingerprint 0.1.4_1 'Sheng FPC1553 backend and Qualcomm TEE listeners' \
+    glibc glib libgusb nss pixman fprintd
+
+unpack sheng-mipps-auth https://codeload.github.com/ianchb/xiaomi-mipps-auth/tar.gz/9176efbdf276b874fc0a97912a914449a88155fb \
+    07db28a526b87eb64adaddac0230ab1449dc3753fbc3266e3d6769d4dbd683bc
+patch -d "$root/build/sheng-mipps-auth" -p1 < "$project/hardware/patches/skip-unsupported-before-role-swap.patch"
+patch -d "$root/build/sheng-mipps-auth" -p1 < "$project/hardware/patches/shepherd-trigger.patch"
+stage=$root/build/sheng-mipps-auth/pkg
+install -Dm755 "$root/build/sheng-mipps-auth/xiaomi-mipps-auth" "$stage/usr/libexec/xiaomi-mipps-auth"
+install -Dm644 "$project/hardware/udev/90-sheng-mipps.rules" "$stage/usr/lib/udev/rules.d/90-sheng-mipps.rules"
+service sheng-mipps "$stage"
+package sheng-mipps-auth 0.21_1 'Xiaomi MiPPS charger authentication' python3 glib util-linux
+
+unpack sheng-charger-mode https://codeload.github.com/ianchb/xiaomi-charger-mode/tar.gz/0c00fcd2cb064f563f44babb345c1dffecf2ada2 \
+    474b436f2aca4566ae8eef72a63aa53176c650d721c14e97505a96b4efa53700
+stage=$root/build/sheng-charger-mode/pkg
+install -Dm755 "$root/build/sheng-charger-mode/xiaomi-charger-mode" "$stage/usr/libexec/xiaomi-charger-mode"
+package sheng-charger-mode 0.1_1 'Sheng charger-only display' python3 sheng-mipps-auth
+
+unpack xiaomi-pen-status https://codeload.github.com/ianchb/xiaomi-pen-status/tar.gz/fcf349109d2e69aedf7170479cc38b102ba1d4c0 \
+    4121e344c2b52880f8c6a5552c79e0905080876148f54e613bb6df977c326ce2
+in_source xiaomi-pen-status /usr/lib/qt6/bin/qmake xiaomi-pen-status.pro
+in_source xiaomi-pen-status make -j "$(nproc)"
+stage=$root/build/xiaomi-pen-status/pkg
+install -Dm755 "$root/build/xiaomi-pen-status/xiaomi-pen-status" "$stage/usr/bin/xiaomi-pen-status"
+install -Dm644 "$root/build/xiaomi-pen-status/xiaomi-pen-status.desktop" "$stage/usr/share/applications/xiaomi-pen-status.desktop"
+install -Dm644 "$root/build/xiaomi-pen-status/xiaomi-pen-status.svg" "$stage/usr/share/icons/hicolor/scalable/apps/xiaomi-pen-status.svg"
+package xiaomi-pen-status 0.2.3_1 'Xiaomi Focus Pen status and pairing utility' glibc libstdc++ qt6-base qt6-svg bluez xiaomi-sheng-thp
+
+cp "$root/packages/"*.xbps "$output/"

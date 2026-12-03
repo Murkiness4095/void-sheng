@@ -1,0 +1,5 @@
+#!/bin/sh
+exec 2>&1
+sv check sheng-qtee || exit 1
+while [ ! -e /dev/nanosic_auth ]; do sleep 1; done
+exec /usr/bin/xiaomi_devauth

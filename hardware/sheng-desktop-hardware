@@ -1,0 +1,3 @@
+#!/bin/sh
+/usr/libexec/xiaomi-sheng-keyboard-helper --micmute &
+exec /usr/bin/xiaomi-pen-status
