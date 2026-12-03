@@ -19,20 +19,39 @@ flock 9
 config=/boot/extlinux/extlinux.conf
 staging=$(mktemp -d /boot/sheng/.install.XXXXXX)
 config_temp=
-trap 'rm -rf "$staging"; if [ -n "$config_temp" ]; then rm -f "$config_temp"; fi' EXIT
+module_stage=
+menu_temp=
+cleanup() {
+    rm -rf "$staging"
+    for path in "$config_temp" "$module_stage" "$menu_temp"; do
+        if [ -n "$path" ]; then rm -rf "$path"; fi
+    done
+}
+trap cleanup EXIT
 config_temp=$(mktemp /boot/extlinux/.extlinux.XXXXXX)
+menu_temp=$(mktemp /boot/.sheng-bootmenu.XXXXXX)
 
 entry() {
-    printf 'LABEL %s\n  MENU LABEL Linux %s\n' "$1" "$1"
-    printf '  LINUX ../sheng/%s/Image\n  FDT ../sheng/%s/sheng.dtb\n  INITRD ../sheng/%s/initramfs.img\n' "$1" "$1" "$1"
+    printf 'LABEL %s\n  MENU LABEL Linux %s\n' "$1" "$2"
+    printf '  LINUX ../sheng/%s/Image\n  FDT ../sheng/%s/sheng.dtb\n  INITRD ../sheng/%s/initramfs.img\n' "$2" "$2" "$2"
     printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0\n' "$partlabel"
 }
 
+if [ ! -d "/usr/lib/modules/$release" ]; then
+    module_stage=$(mktemp -d /usr/lib/modules/.sheng.XXXXXX)
+    mkdir -p "$module_stage/usr/lib/modules"
+    ln -s usr/lib "$module_stage/lib"
+    cp -a "$payload/modules" "$module_stage/usr/lib/modules/$release"
+    depmod -b "$module_stage" "$release"
+    mv -T "$module_stage/usr/lib/modules/$release" "/usr/lib/modules/$release"
+fi
+
 if [ ! -d "/boot/sheng/$release" ]; then
-    cp -a "$payload/modules/." "/usr/lib/modules/$release"
-    depmod "$release"
+    test -s "/usr/lib/modules/$release/modules.dep"
     cp "$payload/Image" "$payload/sheng.dtb" "$staging/"
     dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" "$staging/initramfs.img"
+    test -s "$staging/initramfs.img"
+    chmod 755 "$staging"
     mv -T "$staging" "/boot/sheng/$release"
 fi
 
@@ -40,18 +59,32 @@ fallback=$(uname -r)
 if [ "$fallback" = "$release" ] || [ ! -s "/boot/sheng/$fallback/initramfs.img" ]; then
     fallback=
     if [ -f "$config" ]; then
-        fallback=$(awk -v current="$release" '$1 == "LABEL" && $2 != current {print $2; exit}' "$config")
+        fallback=$(awk -F/ -v current="$release" '/^  LINUX \.\.\/sheng\// && $3 != current {print $3; exit}' "$config")
     fi
+fi
+if [ -n "$fallback" ] && [ ! -s "/boot/sheng/$fallback/initramfs.img" ]; then
+    fallback=
 fi
 
 {
-    printf 'DEFAULT %s\nTIMEOUT 50\nMENU TITLE Void Linux on Xiaomi Pad 6S Pro\n' "$release"
-    entry "$release"
-    if [ -n "$fallback" ] && [ -s "/boot/sheng/$fallback/initramfs.img" ]; then
-        entry "$fallback"
+    printf 'DEFAULT current\nPROMPT 0\nTIMEOUT 1\n'
+    entry current "$release"
+    if [ -n "$fallback" ]; then
+        entry previous "$fallback"
     fi
 } > "$config_temp"
-chmod 644 "$config_temp"
+{
+    printf 'bootmenu_0=Void Linux %s=setenv pxe_label_override current; run bootlinux\n' "$release"
+    if [ -n "$fallback" ]; then
+        printf 'bootmenu_1=Void Linux fallback %s=setenv pxe_label_override previous; run bootlinux\n' "$fallback"
+        printf 'bootmenu_2=Reboot to fastboot=run rebootfastboot\n'
+    else
+        printf 'bootmenu_1=Reboot to fastboot=run rebootfastboot\n'
+    fi
+} > "$menu_temp"
+chmod 644 "$config_temp" "$menu_temp"
+sync -f /usr/lib/modules
 sync -f /boot
 mv -f "$config_temp" "$config"
+mv -f "$menu_temp" /boot/sheng-bootmenu.env
 sync -f /boot

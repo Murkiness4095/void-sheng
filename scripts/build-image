@@ -46,6 +46,8 @@ fi
 
 build=/tmp/sheng-build
 cp -a "$payload" "$root$build/kernel"
+install -Dm755 "$project/scripts/sheng-boot" "$root$build/kernel/usr/bin/sheng-boot"
+install -m755 "$project/scripts/kernel-install" "$root$build/kernel/INSTALL"
 download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_commit" "$work/firmware.tar.gz" "$firmware_sha"
 mkdir -p "$root$build/firmware/usr/lib/firmware/updates" "$root$build/repository"
 tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root$build/firmware/usr/lib/firmware/updates"
@@ -94,7 +96,9 @@ for file in Image sheng.dtb initramfs.img; do
     test -s "$root/boot/sheng/$release/$file"
 done
 test -s "$root/usr/lib/modules/$release/modules.dep"
-grep -Fx "DEFAULT $release" "$root/boot/extlinux/extlinux.conf"
+grep -Fx 'DEFAULT current' "$root/boot/extlinux/extlinux.conf"
+grep -Fx "  LINUX ../sheng/$release/Image" "$root/boot/extlinux/extlinux.conf"
+test -s "$root/boot/sheng-bootmenu.env"
 target xbps-query linux-sheng
 for mountpoint in run sys proc dev; do
     umount -R "$root/$mountpoint"

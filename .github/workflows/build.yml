@@ -54,7 +54,7 @@ jobs:
         id: kernel-cache
         with:
           path: ${{ runner.temp }}/sheng-kernel
-          key: sheng-kernel-${{ runner.arch }}-${{ hashFiles('scripts/sources', 'scripts/build-kernel', 'scripts/kernel-install', 'scripts/sheng-boot') }}
+          key: sheng-kernel-${{ runner.arch }}-${{ hashFiles('scripts/sources', 'scripts/build-kernel') }}
       - name: Install build dependencies
         run: |
           sudo apt-get update
