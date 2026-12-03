@@ -93,7 +93,6 @@ printf 'void-sheng\n' > "$root/etc/hostname"
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
 target useradd -m -G wheel -s /bin/bash sheng
 printf 'sheng:sheng\n' | target chpasswd
-target chage -d 0 sheng
 target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
@@ -106,7 +105,8 @@ if [[ $profile == xfce ]]; then
     target xbps-query xfce4
     test -s "$root/usr/share/xsessions/xfce.desktop"
 fi
-target xbps-remove -O
+# This is a fresh image. Drop downloaded archives without loading repository metadata.
+find "$root/var/cache/xbps" -maxdepth 1 -type f \( -name '*.xbps' -o -name '*.xbps.sig2' \) -delete
 rm -f "$root/etc/resolv.conf"
 touch "$root/etc/resolv.conf"
 

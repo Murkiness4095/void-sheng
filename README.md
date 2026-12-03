@@ -11,7 +11,7 @@
 
 首版尚待真机验收。双系统先核对 Android A 槽和专用 `linux` 分区，备份数据及启动槽。刷写步骤参考 [arch-sheng 安装说明](https://github.com/Murkiness4095/arch-sheng/blob/main/docs/install.md)，使用本次 CI 生成的对应布局产物。单系统镜像写入 `userdata` 会清除 Android 数据。
 
-用户名和初始密码均为 `sheng`，首次登录强制改密。镜像默认启用 NetworkManager，SSH 服务需改密后手动启用。Xfce 镜像通过 LightDM 启动 Xorg 和 Xfce，会话使用 elogind。如果图形登录界面无法处理首次改密，可用键盘切换到 TTY 登录改密。
+用户名和初始密码均为 `sheng`。登录后运行 `passwd` 修改初始密码。TTY 可用 `nmtui` 连接 Wi‑Fi，Xfce 可通过图形界面登录。镜像默认启动 NetworkManager，SSH 默认关闭。需要远程登录时，先改密，再运行 `sudo ln -s /etc/sv/sshd /var/service/` 启动 SSH。
 
 ## 更新
 
