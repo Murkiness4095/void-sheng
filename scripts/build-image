@@ -211,8 +211,15 @@ EOF
         ;;
 esac
 target useradd -m -G wheel -s /bin/bash "$username"
-printf '%s:%s\n' "$username" "$password" | target chpasswd
+printf '%s:%s\n' "$username" "$password" | target chpasswd -c SHA512
 unset password
+awk -F: -v account="$username" '
+    $1 == account && $2 ~ /^\$6\$/ { found = 1 }
+    END { exit !found }
+' "$root/etc/shadow" || {
+    printf 'No usable password hash was written for %s.\n' "$username" >&2
+    exit 1
+}
 target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
