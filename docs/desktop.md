@@ -27,6 +27,7 @@ Niri 镜像预装 `xwayland-satellite` 来运行 X11 应用。Umbriel 镜像预�
 | 操作 | Niri | Umbriel |
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
+| 打开终端 | Super+T | Super+Enter |
 | Noctalia 启动器 / 控制中心 | Super+Space / S | Super+Space / S |
 | 移动焦点 | Super+方向键 | Super+方向键 |
 | 移动窗口或列 | Super+Shift+方向键 | Super+Shift+方向键 |

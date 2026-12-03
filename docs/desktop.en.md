@@ -23,6 +23,7 @@ Niri uses `xwayland-satellite` for X11 applications. Umbriel starts its integrat
 | Action | Niri | Umbriel |
 | --- | --- | --- |
 | Fuzzel / Luciole / Kitty | Super+D / E / Enter | Super+D / E / Enter |
+| Open terminal | Super+T | Super+Enter |
 | Noctalia launcher / control center | Super+Space / S | Super+Space / S |
 | Focus / move | Super+arrows / Super+Shift+arrows | Super+arrows / Super+Shift+arrows |
 | Previous / next workspace | Super+Page Up / Page Down | Super+Page Up / Page Down |

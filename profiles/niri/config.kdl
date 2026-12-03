@@ -11,6 +11,7 @@ binds {
     Mod+S { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+Shift+Comma { spawn "noctalia" "msg" "settings-toggle"; }
     Mod+Return { spawn "kitty"; }
+    Mod+T { spawn "kitty"; }
     Mod+Q { close-window; }
     Mod+O { toggle-overview; }
     Mod+F { maximize-column; }
