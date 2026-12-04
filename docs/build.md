@@ -34,3 +34,5 @@
 两种布局和五种配置复用内核产物及 ccache。U-Boot 按目标分区和固定上游提交单独缓存。Noctalia、Noctalia Greeter、Umbriel 和 Luciole 从锁定源码编译成 aarch64 XBPS 包，构建成品可以在 Niri 和 Umbriel 镜像间复用。镜像的 Void 用户态每次从官方源更新。
 
 同一仓库内，分支可以读取自己和默认分支的缓存。PR 还可以读取目标分支缓存，PR 创建的缓存仅能由同一个 PR 的重跑恢复。 [GitHub Actions 缓存范围](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)
+
+U-Boot 的临时传递产物在镜像任务下载后删除。刷机所需文件统一放在完整镜像包中。运行尚未结束时可能短暂看到 `internal-uboot-…` 产物。

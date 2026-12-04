@@ -16,3 +16,5 @@ Select `main` in **Run workflow**. Download `void-sheng-<partition>-<profile>` f
 Pushes to `main` build the dual-boot TTY image and publish the signed XBPS device repository to GitHub Pages after a successful build. PRs build the dual-boot TTY image for checks. Manual runs can select any profile in either layout.
 
 Both layouts share the kernel payload, compiler cache and native desktop packages. U-Boot is cached by target partition and pinned upstream revision. Void userspace packages are refreshed during each build. Branches can restore their own caches and the default branch's caches. A PR can also restore from its base branch. A cache written by a PR belongs to its merge ref and can be restored by reruns of that PR. [GitHub Actions cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)
+
+The temporary U-Boot transfer artifact is deleted after the image job downloads it. All flashing files are included in the complete image bundle. An `internal-uboot-…` artifact may appear while the run is in progress.

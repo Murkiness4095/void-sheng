@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: build-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
@@ -61,9 +62,10 @@ jobs:
         run: sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: uboot
+          name: internal-uboot-${{ inputs.partlabel }}-${{ inputs.profile }}
           path: dist/*.img
           if-no-files-found: error
+          retention-days: 1
 
   image:
     needs: uboot
@@ -119,8 +121,17 @@ jobs:
           key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
       - uses: actions/download-artifact@v4
         with:
-          name: uboot
+          name: internal-uboot-${{ inputs.partlabel }}-${{ inputs.profile }}
           path: dist/images
+      - name: Remove temporary U-Boot artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: internal-uboot-${{ inputs.partlabel }}-${{ inputs.profile }}
+        run: |
+          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq ".artifacts[] | select(.name == \"$ARTIFACT_NAME\") | .id")
+          test -n "$artifact_id"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id"
       - uses: actions/cache/restore@v4
         id: device-cache
         with:
