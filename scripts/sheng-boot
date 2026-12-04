@@ -62,9 +62,11 @@ esac
 partlabel=$(< /etc/sheng-root-partlabel)
 [[ $partlabel == linux || $partlabel == userdata ]] || die 'expected linux or userdata'
 mkdir -p "$generations" "${config%/*}" "$modules"
-[[ $(findmnt -n -o FSTYPE -T "$boot") == ext4 ]] || die '/boot must be on ext4'
-[[ $(findmnt -n -o TARGET -T "$generations") == / ]] || die '/boot/sheng must be on the root filesystem'
-[[ $(findmnt -n -o TARGET -T "${config%/*}") == / ]] || die 'extlinux must be on the root filesystem'
+if [[ ${SHENG_IMAGE_BUILD:-0} != 1 ]]; then
+  [[ $(findmnt -n -o FSTYPE -T "$boot") == ext4 ]] || die '/boot must be on ext4'
+  [[ $(findmnt -n -o TARGET -T "$generations") == / ]] || die '/boot/sheng must be on the root filesystem'
+  [[ $(findmnt -n -o TARGET -T "${config%/*}") == / ]] || die 'extlinux must be on the root filesystem'
+fi
 
 current=
 previous=

@@ -117,7 +117,7 @@ if [[ $profile == niri ]]; then
     # Keep the unwrapped upstream session out of Noctalia's menu across XBPS upgrades.
     printf 'noextract=/usr/share/wayland-sessions/niri.desktop\n' > "$root/etc/xbps.d/30-sheng-niri-session.conf"
 fi
-target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
+SHENG_IMAGE_BUILD=1 target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
     sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode qbootctl
 if [[ $profile != tty ]]; then
     install -Dm755 "$project/hardware/sheng-session-bus" "$root/usr/libexec/sheng-session-bus"
