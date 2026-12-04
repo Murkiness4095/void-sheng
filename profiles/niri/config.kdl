@@ -1,4 +1,5 @@
 spawn-at-startup "noctalia"
+spawn-at-startup "/usr/libexec/sheng-session-bus"
 spawn-at-startup "fcitx5" "-d"
 spawn-at-startup "pipewire"
 spawn-at-startup "/usr/libexec/sheng-desktop-hardware"

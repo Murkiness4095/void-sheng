@@ -4,6 +4,10 @@
 
 Both layouts offer the same profiles.
 
+Firefox includes the Simplified Chinese language pack and requests Simplified Chinese first. Graphical images include UPower, power-profiles-daemon and the Freedesktop sound theme. Available power profiles depend on the backend. The tested Sheng system reports a placeholder driver, and power savings remain unmeasured.
+
+Niri and Umbriel expose the desktop session bus at the path used by MiPPS notifications. Notification delivery was tested on the device. The complete fast-charger notification sequence still needs verification.
+
 | Profile | Session | Login |
 | --- | --- | --- |
 | `tty` | Text console | Console login |

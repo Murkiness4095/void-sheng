@@ -14,6 +14,10 @@
 
 五种镜像都安装 Fastfetch、Firefox、Fcitx5 和 Rime。图形镜像通过登录界面进入会话。TTY 预装图形软件包，图形应用仍需要图形会话。
 
+Firefox 预装简体中文语言包并优先使用简体中文。图形镜像安装 UPower、power-profiles-daemon 和 Freedesktop 音效主题，供桌面显示电量、选择电源档位及播放通知音。档位由后端按硬件支持提供，Sheng 实机当前显示 placeholder，省电档的实际功耗收益尚待验证。
+
+Niri 和 Umbriel 会建立供 MiPPS 查找的桌面会话总线入口。快充通知通道已在实机测试，插入快充充电器后的完整通知流程仍待复测。
+
 ## 输入法
 
 镜像预置 Rime 输入法和 GTK / Qt 输入模块。进入图形会话后，用 Ctrl+Space 切换输入法。KDE 通过 KWin 的 Wayland 输入法配置启动 Fcitx5，GNOME 走桌面自启动，Niri 和 Umbriel 在会话配置中启动。Fcitx5 的图形配置工具可调整快捷键和输入法顺序。

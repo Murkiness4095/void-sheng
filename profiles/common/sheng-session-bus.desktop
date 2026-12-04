@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Sheng desktop session bus
+Exec=/usr/libexec/sheng-session-bus
+NoDisplay=true

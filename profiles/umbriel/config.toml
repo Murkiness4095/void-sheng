@@ -1,5 +1,5 @@
 [general]
-autostart = ["noctalia", "fcitx5 -d", "pipewire", "sheng-rotate umbriel", "/usr/libexec/sheng-desktop-hardware"]
+autostart = ["/usr/libexec/sheng-session-bus", "noctalia", "fcitx5 -d", "pipewire", "sheng-rotate umbriel", "/usr/libexec/sheng-desktop-hardware"]
 
 [keybinds]
 

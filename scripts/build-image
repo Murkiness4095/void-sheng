@@ -52,7 +52,8 @@ case "$profile" in
     *) printf 'Unknown image profile: %s\n' "$profile" >&2; exit 1 ;;
 esac
 if [[ $profile != tty ]]; then
-    desktop_packages+=(elogind mesa-dri pipewire wireplumber wireplumber-elogind alsa-pipewire libspa-bluetooth xdg-desktop-portal-gtk)
+    desktop_packages+=(elogind mesa-dri pipewire wireplumber wireplumber-elogind alsa-pipewire libspa-bluetooth xdg-desktop-portal-gtk upower power-profiles-daemon sound-theme-freedesktop)
+    services+=(power-profiles-daemon)
 fi
 
 work=$(mktemp -d)
@@ -84,9 +85,11 @@ export XBPS_ARCH=aarch64
 target xbps-install -S -y -u xbps
 target xbps-install -S -y -u
 target xbps-install -S -y base-system dracut NetworkManager bluez alsa-utils chrony lm_sensors wireless-regdb \
-    fastfetch firefox fcitx5 fcitx5-rime fcitx5-configtool \
+    fastfetch firefox firefox-i18n-zh-CN fcitx5 fcitx5-rime fcitx5-configtool \
     fcitx5-gtk+3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6 \
     noto-fonts-ttf noto-fonts-cjk
+install -d "$root/etc/firefox/policies"
+printf '%s\n' '{"policies":{"RequestedLocales":["zh-CN","en-US"]}}' > "$root/etc/firefox/policies/policies.json"
 if target xbps-query base-container-full >/dev/null 2>&1; then
     target xbps-remove -R -y base-container-full
 fi
@@ -117,6 +120,8 @@ fi
 target xbps-install -y -R "$build/repository" linux-sheng sheng-audio sheng-sensor-proxy xiaomi-sheng-thp \
     sheng-keyboard sheng-devauth sheng-fingerprint sheng-mipps-auth sheng-charger-mode qbootctl
 if [[ $profile != tty ]]; then
+    install -Dm755 "$project/hardware/sheng-session-bus" "$root/usr/libexec/sheng-session-bus"
+    install -Dm644 "$project/profiles/common/sheng-session-bus.desktop" "$root/etc/xdg/autostart/sheng-session-bus.desktop"
     target xbps-install -y -R "$build/repository" xiaomi-pen-status "${desktop_packages[@]}"
 fi
 case "$profile" in
@@ -261,7 +266,7 @@ chmod 440 "$root/etc/sudoers.d/sheng-path"
 # This is a fresh image. Drop downloaded archives without loading repository metadata.
 find "$root/var/cache/xbps" -maxdepth 1 -type f \( -name '*.xbps' -o -name '*.xbps.sig2' \) -delete
 rm -f "$root/etc/resolv.conf"
-touch "$root/etc/resolv.conf"
+ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 
 release="$kernel_version-sheng.$kernel_revision"
 for file in Image sheng.dtb initramfs.img; do
