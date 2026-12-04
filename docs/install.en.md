@@ -51,3 +51,19 @@ Use `nmtui` to connect from a TTY. For remote access, change the initial passwor
 ## USB maintenance console
 
 Connect the tablet to a computer with a data cable after booting Void. On a Linux host, open the serial device, usually `/dev/ttyACM0`, at 115200 baud. Press Enter and log in with your normal image account. Service logs are stored in `/var/log/sheng-usb-console/`.
+
+## Network troubleshooting
+
+The image account belongs to the `network` group and can run `nmtui` directly. NetworkManager manages DNS through `/etc/resolv.conf`, which links to `/run/NetworkManager/resolv.conf`. If Wi-Fi is connected but websites fail to load, check the following.
+
+```sh
+nmcli device status
+cat /etc/resolv.conf
+getent hosts www.mozilla.org
+```
+
+The host needs permission to open the USB serial device. Temporary ACLs may be lost when the cable is reconnected. On a Linux host, grant access to the current user using the actual device name.
+
+```sh
+sudo setfacl -m u:"$(id -un)":rw /dev/ttyACM0
+```

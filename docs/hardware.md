@@ -34,3 +34,7 @@ sudo tail -n 60 /var/log/sheng-qtee/current /var/log/sheng-devauth/current
 ```
 
 如需启用翻盖禁用，创建 `/etc/sheng/enable-keyboard-fold-disable`，后台服务会检测该文件。
+
+## 快充通知
+
+MiPPS 的充电协商和桌面通知分别处理。桌面会话提供通知脚本使用的总线入口，Noctalia 的通知投递已在实机验证。拔线、重插快充充电器并自动弹出通知的完整流程仍需复测。键盘启动时需要的 MCU 固件已加入 initramfs。

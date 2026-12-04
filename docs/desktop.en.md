@@ -36,3 +36,30 @@ Niri uses `xwayland-satellite` for X11 applications. Umbriel starts its integrat
 | Leave session | Super+Shift+E | Super+Escape |
 
 The image copies the [Niri](../profiles/niri/config.kdl) or [Umbriel](../profiles/umbriel/config.toml) configuration into the new user's home directory. Include the profile and Actions run when reporting device behavior.
+
+## Battery, power profiles and notification sounds
+
+Graphical images read battery information through UPower and expose profiles through power-profiles-daemon. The tested Sheng offers power-saver and balanced. Its CPU driver is `qcom-cpufreq-hw` with the `schedutil` governor. The service reports a `placeholder` backend, and power savings after selecting power-saver still need measurement.
+
+```sh
+upower -e
+powerprofilesctl list
+powerprofilesctl get
+cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor
+```
+
+Noctalia uses `sound-theme-freedesktop` for notification sounds. Send a test notification from a desktop terminal, then check the speaker output and mute state.
+
+```sh
+noctalia msg notification-show "Notification test" "Check the notification sound"
+wpctl status
+```
+
+Noctalia follows the session language by default. To select Simplified Chinese, set the following in `~/.config/noctalia/config.toml` and run `noctalia msg config-reload`.
+
+```toml
+[shell]
+lang = "zh-Hans"
+```
+
+When editing an existing file, add `lang` to its existing `[shell]` section. Fonts and the Firefox language pack are installed separately. Users manage their personal Kitty, Fuzzel and Noctalia appearance settings.

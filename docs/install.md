@@ -72,3 +72,19 @@ fastboot reboot
 ## USB 维护控制台
 
 Void 启动后，用数据线连接电脑。Linux 主机上的串口设备通常是 `/dev/ttyACM0`。用串口终端以 115200 波特率打开设备，按 Enter，再用镜像的普通账号登录。服务日志保存在 `/var/log/sheng-usb-console/`。
+
+## 联网排查
+
+镜像用户属于 `network` 组，可以直接运行 `nmtui`。DNS 由 NetworkManager 管理，`/etc/resolv.conf` 链接到 `/run/NetworkManager/resolv.conf`。已连接 Wi-Fi 但浏览器无法打开网页时，检查以下结果。
+
+```sh
+nmcli device status
+cat /etc/resolv.conf
+getent hosts www.mozilla.org
+```
+
+USB 串口连接需要电脑侧的串口访问权限。重新插拔后，临时 ACL 可能失效。Linux 主机可为当前用户授权，设备名以实际枚举结果为准。
+
+```sh
+sudo setfacl -m u:"$(id -un)":rw /dev/ttyACM0
+```

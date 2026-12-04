@@ -41,3 +41,30 @@ Niri 镜像预装 `xwayland-satellite` 来运行 X11 应用。Umbriel 镜像预�
 | 退出会话 | Super+Shift+E | Super+Escape |
 
 配置文件为 [Niri config.kdl](../profiles/niri/config.kdl) 和 [Umbriel config.toml](../profiles/umbriel/config.toml)。如需报告问题，请注明桌面、镜像运行链接，以及触摸、旋转、屏幕键盘、输入法或显示输出中的具体一项。
+
+## 电量、电源档位与通知音
+
+图形镜像通过 UPower 读取电池信息，通过 power-profiles-daemon 提供档位。当前 Sheng 实机提供省电和均衡，CPU 驱动为 `qcom-cpufreq-hw`，调频策略为 `schedutil`。服务报告 `placeholder` 后端，选择省电后的实际节能效果仍需测量。
+
+```sh
+upower -e
+powerprofilesctl list
+powerprofilesctl get
+cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor
+```
+
+Noctalia 通知音使用 `sound-theme-freedesktop`。可以在桌面终端发送测试通知，再检查扬声器输出和静音状态。
+
+```sh
+noctalia msg notification-show "通知测试" "检查提示音"
+wpctl status
+```
+
+Noctalia 的界面语言默认跟随会话。需要简体中文时，在用户的 `~/.config/noctalia/config.toml` 中设置以下字段，再运行 `noctalia msg config-reload`。
+
+```toml
+[shell]
+lang = "zh-Hans"
+```
+
+编辑已有文件时，将 `lang` 加到现有的 `[shell]` 节中。镜像中的字体和 Firefox 语言包独立安装。个人的 Kitty、Fuzzel 和 Noctalia 外观配置由用户自行管理。
