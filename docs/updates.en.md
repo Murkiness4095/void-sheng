@@ -33,3 +33,21 @@ To publish updates independently, configure all of the following.
 Forks do not inherit upstream Actions secrets. Without the signing key, image builds can still produce local device packages, but repository publication after a main-branch push fails its signature checks. The current code does not automatically generate signing keys or select a fork-specific repository URL.
 
 Existing installations need a separate migration to the new public key and repository. Verify the new public key through a trusted channel before installing it under `/var/db/xbps/keys/` and changing `/etc/xbps.d/20-sheng.conf`. Rebuilding an image does not change repository settings on devices already installed.
+
+## Confirming a kernel candidate and keeping a rollback default
+
+The menu follows Arch-sheng's current implementation, with a new kernel candidate and one fallback kernel. After booting and checking the new kernel, run:
+
+```sh
+sudo sheng-boot confirm
+```
+
+After selecting and successfully booting the fallback in U-Boot, make it the default with:
+
+```sh
+sudo sheng-boot rollback
+```
+
+Reinstalling the same kernel preserves this choice. Installing a different version selects the new candidate and keeps a fallback. Use `sudo sheng-boot retry` to try the current candidate again. Retry failed boot entry deployment with `sudo sheng-boot install`. Calling the script without arguments still performs installation.
+
+Installation retains the candidate, fallback and running kernel files and modules, and removes other Sheng kernel versions. Confirmation state prevents consecutive updates from displacing a usable fallback. This new flow still needs update, reboot, confirmation and rollback testing on a Void device.
