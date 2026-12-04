@@ -31,3 +31,27 @@ sudo xbps-install -R /absolute/path/to/repository -Su
 ```
 
 更新启动部署脚本或内核时，递增 [内核版本或修订号](../scripts/kernel-sources)。外部桌面包版本维护在 [desktop-sources](../scripts/desktop-sources)。
+
+## Fork 镜像如何滚动更新
+
+按当前构建逻辑，fork 仓库从名为 `main` 的分支构建时，也会在镜像中配置本项目的设备源和公钥。软件源地址固定为 `https://murkiness4095.github.io/void-sheng/xbps`。刷入后联网运行以下命令，即可同时更新 Void 官方软件包与本项目发布的设备包。
+
+```sh
+sudo xbps-install -Su
+```
+
+这种方式适合自行构建镜像后继续跟随本项目更新。fork 中自行修改的同名设备包，后续可能被本项目软件源中的版本覆盖。其他分支及 PR 构建是否带设备源，取决于工作流传给构建脚本的 `SHENG_USE_REPOSITORY`。当前工作流仅在 `refs/heads/main` 设置该值为 true。
+
+### 独立维护设备软件源
+
+独立发布更新需要同步配置以下项目。
+
+1. 为 fork 启用 GitHub Pages，并使用 GitHub Actions 部署。
+2. 生成自己的 XBPS RSA 签名密钥，将私钥保存为 Actions Secret `SHENG_XBPS_SIGNING_KEY`。
+3. 将公钥导出为 XBPS 信任的 plist 文件，提交到 `keys/`，并修改 `scripts/build-image` 中的 `public_key` 路径。构建脚本会核对私钥与该公钥是否匹配。
+4. 将 `scripts/build-image` 写入 `/etc/xbps.d/20-sheng.conf` 的地址改为自己的 Pages 软件源地址。
+5. 确认主分支 push 构建成功签名并发布索引和包，再用 fork 镜像验证 `sudo xbps-install -Su`。
+
+fork 不会继承上游仓库的 Actions Secrets。缺少签名密钥时，镜像构建仍可生成本地设备包，但主分支 push 后的软件源发布任务会在签名检查处失败。当前代码不会自动为 fork 生成密钥或切换软件源地址。
+
+已刷入的设备需要另行迁移到新的公钥和软件源。请先通过可信渠道核对新公钥，再安装到 `/var/db/xbps/keys/` 并修改 `/etc/xbps.d/20-sheng.conf`。镜像重新构建不会自动改变现有设备上的软件源配置。

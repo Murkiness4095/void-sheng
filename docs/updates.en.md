@@ -9,3 +9,27 @@ When XBPS configures an updated kernel, it deploys a matching Image, DTB, module
 If the new kernel fails to boot, use the tablet buttons at the U-Boot menu to choose the entry marked `fallback`. Check the running release with `uname -r`. The older kernel and its modules boot together. Installed userspace and firmware stay at their XBPS versions.
 
 Extract the `xbps-repository` Actions artifact on the device to test development packages with `sudo xbps-install -R /absolute/path/to/repository -Su`. Bump [kernel-sources](../scripts/kernel-sources) when changing the kernel or its deployment scripts. The auxiliary desktop package versions are in [desktop-sources](../scripts/desktop-sources).
+
+## Rolling updates for fork-built images
+
+With the current workflow, building a fork from a branch named `main` also installs this project's device repository and public key into the image. The repository URL is fixed to `https://murkiness4095.github.io/void-sheng/xbps`. After flashing and connecting to the network, update both official Void packages and this project's device packages with:
+
+```sh
+sudo xbps-install -Su
+```
+
+This allows users to build their own images and continue receiving this project's updates. Modified packages with the same names in a fork may later be replaced by versions from this project's repository. Repository inclusion on other branches and PR builds depends on `SHENG_USE_REPOSITORY`. The current workflow sets it to true only for `refs/heads/main`.
+
+### Maintaining an independent device repository
+
+To publish updates independently, configure all of the following.
+
+1. Enable GitHub Pages for the fork and select GitHub Actions deployment.
+2. Generate an XBPS RSA signing key and store the private key in the Actions secret `SHENG_XBPS_SIGNING_KEY`.
+3. Export its public key as an XBPS trusted-key plist, commit it under `keys/`, and update `public_key` in `scripts/build-image`. The build script checks that the signing key matches this public key.
+4. Change the repository URL written to `/etc/xbps.d/20-sheng.conf` by `scripts/build-image` to the fork's Pages repository URL.
+5. Confirm that a push to the main branch signs and publishes the index and packages, then test `sudo xbps-install -Su` on a fork-built image.
+
+Forks do not inherit upstream Actions secrets. Without the signing key, image builds can still produce local device packages, but repository publication after a main-branch push fails its signature checks. The current code does not automatically generate signing keys or select a fork-specific repository URL.
+
+Existing installations need a separate migration to the new public key and repository. Verify the new public key through a trusted channel before installing it under `/var/db/xbps/keys/` and changing `/etc/xbps.d/20-sheng.conf`. Rebuilding an image does not change repository settings on devices already installed.
